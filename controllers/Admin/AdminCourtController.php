@@ -277,16 +277,22 @@ class AdminCourtController
         // ✅ Kiểm tra method
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             http_response_code(405);
-            echo json_encode(['success' => false, 'message' => 'Method not allowed']);
+            echo json_encode([
+                'success' => false,
+                'message' => '❌ Method không được phép (chỉ chấp nhận POST)'
+            ]);
             exit;
         }
 
-        // ✅ LẤY ID TỪ POST thay vì GET
+        // ✅ LẤY ID
         $courtId = sanitize($_POST['court_id'] ?? $_GET['id'] ?? '');
 
         if (!$courtId || !is_numeric($courtId)) {
             http_response_code(400);
-            echo json_encode(['success' => false, 'message' => 'ID sân không hợp lệ']);
+            echo json_encode([
+                'success' => false,
+                'message' => '❌ ID sân không hợp lệ hoặc thiếu'
+            ]);
             exit;
         }
 
@@ -295,23 +301,33 @@ class AdminCourtController
             $court = $this->courtModel->getById($courtId);
             if (!$court) {
                 http_response_code(404);
-                echo json_encode(['success' => false, 'message' => 'Không tìm thấy sân']);
+                echo json_encode([
+                    'success' => false,
+                    'message' => "❌ Không tìm thấy sân với ID: {$courtId}"
+                ]);
                 exit;
             }
 
             // ✅ Kiểm tra có file upload không
             if (!isset($_FILES['images']) || empty($_FILES['images']['name'][0])) {
                 http_response_code(400);
-                echo json_encode(['success' => false, 'message' => 'Vui lòng chọn ảnh để tải lên']);
+                echo json_encode([
+                    'success' => false,
+                    'message' => '❌ Không có file nào được tải lên. Vui lòng chọn ít nhất 1 ảnh.'
+                ]);
                 exit;
             }
 
             // ✅ Load Cloudinary
-            $cloudinary = require __DIR__ . '/../../config/cloudinary.php';
+            $cloudinaryConfigPath = __DIR__ . '/../../config/cloudinary.php';
+            if (!file_exists($cloudinaryConfigPath)) {
+                throw new Exception('❌ File cấu hình Cloudinary không tồn tại: ' . $cloudinaryConfigPath);
+            }
 
-            // ✅ KIỂM TRA CLOUDINARY ĐÃ LOAD ĐÚNG CHƯA
+            $cloudinary = require $cloudinaryConfigPath;
+
             if (!$cloudinary) {
-                throw new Exception('Không thể kết nối Cloudinary');
+                throw new Exception('❌ Không thể khởi tạo Cloudinary. Kiểm tra file config/cloudinary.php');
             }
 
             $uploadedCount = 0;
@@ -343,27 +359,34 @@ class AdminCourtController
 
                 // ✅ Kiểm tra lỗi upload
                 if ($fileError !== UPLOAD_ERR_OK) {
-                    $errors[] = "Lỗi upload file {$fileName}: " . $this->getUploadErrorMessage($fileError);
+                    $errors[] = "❌ {$fileName}: " . $this->getUploadErrorMessage($fileError);
                     continue;
                 }
 
                 // ✅ Kiểm tra định dạng
                 $allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-                if (!in_array($fileType, $allowedTypes)) {
-                    $errors[] = "File {$fileName} không đúng định dạng (chỉ chấp nhận JPG, PNG, GIF, WEBP)";
+                if (!in_array(strtolower($fileType), $allowedTypes)) {
+                    $errors[] = "❌ {$fileName}: Định dạng không hợp lệ (chỉ chấp nhận JPG, PNG, GIF, WEBP)";
                     continue;
                 }
 
                 // ✅ Kiểm tra kích thước (5MB)
                 if ($fileSize > 5 * 1024 * 1024) {
-                    $errors[] = "File {$fileName} vượt quá 5MB";
+                    $sizeMB = round($fileSize / (1024 * 1024), 2);
+                    $errors[] = "❌ {$fileName}: Vượt quá 5MB (kích thước: {$sizeMB}MB)";
+                    continue;
+                }
+
+                // ✅ Kiểm tra kích thước tối thiểu
+                if ($fileSize < 1024) {
+                    $errors[] = "❌ {$fileName}: File quá nhỏ (< 1KB)";
                     continue;
                 }
 
                 // ✅ Kiểm tra file có phải ảnh thật không
                 $imageInfo = @getimagesize($fileTmpName);
                 if ($imageInfo === false) {
-                    $errors[] = "File {$fileName} không phải là ảnh hợp lệ";
+                    $errors[] = "❌ {$fileName}: Không phải là ảnh hợp lệ";
                     continue;
                 }
 
@@ -401,27 +424,29 @@ class AdminCourtController
                         ];
                     } else {
                         // Nếu lưu DB thất bại, xóa ảnh trên Cloudinary
-                        $cloudinary->uploadApi()->destroy($upload['public_id']);
-                        $errors[] = "Lỗi lưu thông tin ảnh {$fileName} vào database";
+                        try {
+                            $cloudinary->uploadApi()->destroy($upload['public_id']);
+                        } catch (Exception $e) {
+                            error_log("Failed to delete Cloudinary image: " . $e->getMessage());
+                        }
+                        $errors[] = "❌ {$fileName}: Lỗi lưu vào database";
                     }
                 } catch (Exception $e) {
-                    error_log("Upload image error: " . $e->getMessage());
-                    $errors[] = "Lỗi upload {$fileName}: " . $e->getMessage();
+                    error_log("Upload image error for {$fileName}: " . $e->getMessage());
+                    $errors[] = "❌ {$fileName}: " . $e->getMessage();
                 }
             }
 
             // ✅ Trả về kết quả
             if ($uploadedCount > 0) {
-                $message = "Đã tải lên thành công {$uploadedCount} ảnh";
-                if (!empty($errors)) {
-                    $message .= ". Có " . count($errors) . " lỗi";
-                }
+                $message = "✅ Đã tải lên thành công {$uploadedCount}/{$fileCount} ảnh";
 
                 http_response_code(200);
                 echo json_encode([
                     'success' => true,
                     'message' => $message,
                     'uploaded_count' => $uploadedCount,
+                    'total_files' => $fileCount,
                     'images' => $uploadedImages,
                     'errors' => $errors
                 ]);
@@ -429,16 +454,20 @@ class AdminCourtController
                 http_response_code(400);
                 echo json_encode([
                     'success' => false,
-                    'message' => 'Không có ảnh nào được tải lên',
+                    'message' => '❌ Không có ảnh nào được tải lên thành công',
                     'errors' => $errors
                 ]);
             }
         } catch (Exception $e) {
             error_log("AdminCourtController uploadImage error: " . $e->getMessage());
+            error_log("Stack trace: " . $e->getTraceAsString());
+
             http_response_code(500);
             echo json_encode([
                 'success' => false,
-                'message' => 'Lỗi hệ thống: ' . $e->getMessage()
+                'message' => '❌ Lỗi hệ thống: ' . $e->getMessage(),
+                'file' => basename($e->getFile()),
+                'line' => $e->getLine()
             ]);
         }
 
@@ -451,16 +480,16 @@ class AdminCourtController
     private function getUploadErrorMessage($errorCode)
     {
         $errors = [
-            UPLOAD_ERR_INI_SIZE => 'File vượt quá kích thước cho phép trong php.ini',
-            UPLOAD_ERR_FORM_SIZE => 'File vượt quá kích thước cho phép trong form',
+            UPLOAD_ERR_INI_SIZE => 'File vượt quá upload_max_filesize trong php.ini',
+            UPLOAD_ERR_FORM_SIZE => 'File vượt quá MAX_FILE_SIZE trong form HTML',
             UPLOAD_ERR_PARTIAL => 'File chỉ được tải lên một phần',
             UPLOAD_ERR_NO_FILE => 'Không có file nào được tải lên',
-            UPLOAD_ERR_NO_TMP_DIR => 'Thiếu thư mục tạm',
+            UPLOAD_ERR_NO_TMP_DIR => 'Thiếu thư mục tạm (tmp)',
             UPLOAD_ERR_CANT_WRITE => 'Không thể ghi file vào đĩa',
-            UPLOAD_ERR_EXTENSION => 'Extension PHP đã dừng việc upload'
+            UPLOAD_ERR_EXTENSION => 'Extension PHP đã chặn việc upload'
         ];
 
-        return $errors[$errorCode] ?? 'Lỗi không xác định';
+        return $errors[$errorCode] ?? "Lỗi không xác định (code: {$errorCode})";
     }
 
 

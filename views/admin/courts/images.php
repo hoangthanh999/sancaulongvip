@@ -7,7 +7,7 @@ requireAdmin();
 // ✅ VALIDATE COURT ID
 $courtId = $_GET['id'] ?? null;
 if (!$courtId || !is_numeric($courtId)) {
-    setFlashMessage('danger', 'ID sân không hợp lệ!');
+    setFlashMessage('danger', '❌ ID sân không hợp lệ!');
     redirect('index.php?page=admin-courts');
     exit;
 }
@@ -15,7 +15,7 @@ if (!$courtId || !is_numeric($courtId)) {
 // ✅ LẤY THÔNG TIN SÂN
 $court = $this->courtModel->getById($courtId);
 if (!$court) {
-    setFlashMessage('danger', 'Không tìm thấy sân!');
+    setFlashMessage('danger', '❌ Không tìm thấy sân với ID: ' . $courtId);
     redirect('index.php?page=admin-courts');
     exit;
 }
@@ -30,9 +30,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
 <?php include 'views/layouts/admin_header.php'; ?>
 
 <div class="container-fluid">
-    <!-- ============================================
-         HEADER & BREADCRUMB
-    ============================================ -->
+    <!-- HEADER & BREADCRUMB -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <nav aria-label="breadcrumb">
@@ -63,10 +61,22 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
 
     <?php displayFlashMessage(); ?>
 
+    <!-- ✅ THÊM ALERT HIỂN THỊ LỖI ĐỘNG -->
+    <div id="errorAlert" class="alert alert-danger alert-dismissible fade" role="alert" style="display: none;">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <strong>Lỗi!</strong> <span id="errorMessage"></span>
+        <button type="button" class="btn-close" onclick="hideError()"></button>
+    </div>
+
+    <!-- ✅ THÊM ALERT HIỂN THỊ THÀNH CÔNG ĐỘNG -->
+    <div id="successAlert" class="alert alert-success alert-dismissible fade" role="alert" style="display: none;">
+        <i class="fas fa-check-circle me-2"></i>
+        <strong>Thành công!</strong> <span id="successMessage"></span>
+        <button type="button" class="btn-close" onclick="hideSuccess()"></button>
+    </div>
+
     <div class="row">
-        <!-- ============================================
-             UPLOAD FORM (BÊN TRÁI)
-        ============================================ -->
+        <!-- UPLOAD FORM -->
         <div class="col-lg-4 mb-4">
             <div class="card shadow-sm">
                 <div class="card-header bg-primary text-white">
@@ -83,7 +93,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                         <input type="hidden" name="action" value="upload">
                         <input type="hidden" name="court_id" value="<?= $court['id'] ?>">
 
-                        <!-- ✅ DRAG & DROP ZONE -->
+                        <!-- DRAG & DROP ZONE -->
                         <div class="upload-zone mb-3" id="uploadZone">
                             <div class="upload-zone-content">
                                 <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
@@ -100,12 +110,12 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                                     multiple>
                                 <p class="text-muted small mt-3 mb-0">
                                     <i class="fas fa-info-circle me-1"></i>
-                                    Chấp nhận: JPG, PNG, GIF (Tối đa 5MB/ảnh)
+                                    Chấp nhận: JPG, PNG, GIF, WEBP (Tối đa 5MB/ảnh)
                                 </p>
                             </div>
                         </div>
 
-                        <!-- ✅ PREVIEW IMAGES -->
+                        <!-- PREVIEW IMAGES -->
                         <div id="previewContainer" class="mb-3" style="display: none;">
                             <label class="form-label fw-bold">
                                 <i class="fas fa-eye me-1"></i>Xem trước:
@@ -113,13 +123,13 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                             <div id="previewImages" class="preview-grid"></div>
                         </div>
 
-                        <!-- ✅ UPLOAD BUTTON -->
+                        <!-- UPLOAD BUTTON -->
                         <button type="submit" class="btn btn-success w-100" id="uploadBtn" disabled>
                             <i class="fas fa-upload me-2"></i>Tải lên <span id="fileCount"></span>
                         </button>
                     </form>
 
-                    <!-- ✅ UPLOAD PROGRESS -->
+                    <!-- UPLOAD PROGRESS -->
                     <div id="uploadProgress" class="mt-3" style="display: none;">
                         <div class="progress">
                             <div class="progress-bar progress-bar-striped progress-bar-animated"
@@ -132,7 +142,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                         </p>
                     </div>
 
-                    <!-- ✅ HƯỚNG DẪN -->
+                    <!-- HƯỚNG DẪN -->
                     <div class="alert alert-info mt-3 mb-0">
                         <h6 class="alert-heading">
                             <i class="fas fa-lightbulb me-1"></i>Hướng dẫn:
@@ -147,7 +157,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                 </div>
             </div>
 
-            <!-- ✅ THỐNG KÊ ẢNH -->
+            <!-- THỐNG KÊ ẢNH -->
             <div class="card shadow-sm mt-3">
                 <div class="card-body">
                     <h6 class="card-title">
@@ -171,9 +181,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
             </div>
         </div>
 
-        <!-- ============================================
-             GALLERY (BÊN PHẢI)
-        ============================================ -->
+        <!-- GALLERY -->
         <div class="col-lg-8">
             <div class="card shadow-sm">
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
@@ -189,7 +197,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                 </div>
                 <div class="card-body">
                     <?php if (empty($images)): ?>
-                        <!-- ✅ EMPTY STATE -->
+                        <!-- EMPTY STATE -->
                         <div class="text-center py-5">
                             <i class="fas fa-images fa-5x text-muted mb-4"></i>
                             <h4 class="text-muted">Chưa có ảnh nào</h4>
@@ -199,34 +207,29 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                             </button>
                         </div>
                     <?php else: ?>
-                        <!-- ✅ GALLERY GRID -->
+                        <!-- GALLERY GRID -->
                         <div id="galleryContainer" class="gallery-grid">
                             <?php foreach ($images as $image): ?>
                                 <div class="gallery-item" data-image-id="<?= $image['id'] ?>">
-                                    <!-- ✅ IMAGE -->
                                     <div class="gallery-image">
                                         <img src="<?= htmlspecialchars($image['image_url']) ?>"
                                             alt="Court Image"
                                             onclick="viewImage('<?= htmlspecialchars($image['image_url']) ?>')">
 
-                                        <!-- ✅ PRIMARY BADGE -->
                                         <?php if ($image['is_primary']): ?>
                                             <span class="badge bg-success position-absolute top-0 start-0 m-2">
                                                 <i class="fas fa-star me-1"></i>Ảnh chính
                                             </span>
                                         <?php endif; ?>
 
-                                        <!-- ✅ OVERLAY ACTIONS -->
                                         <div class="gallery-overlay">
                                             <div class="gallery-actions">
-                                                <!-- VIEW -->
                                                 <button class="btn btn-sm btn-light"
                                                     onclick="viewImage('<?= htmlspecialchars($image['image_url']) ?>')"
                                                     title="Xem">
                                                     <i class="fas fa-eye"></i>
                                                 </button>
 
-                                                <!-- SET PRIMARY -->
                                                 <?php if (!$image['is_primary']): ?>
                                                     <form method="POST"
                                                         action="index.php?page=admin-courts-images&id=<?= $court['id'] ?>"
@@ -242,7 +245,6 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                                                     </form>
                                                 <?php endif; ?>
 
-                                                <!-- DELETE -->
                                                 <form method="POST"
                                                     action="index.php?page=admin-courts-images&id=<?= $court['id'] ?>"
                                                     class="d-inline"
@@ -259,7 +261,6 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                                         </div>
                                     </div>
 
-                                    <!-- ✅ IMAGE INFO -->
                                     <div class="gallery-info">
                                         <small class="text-muted d-block">
                                             <i class="far fa-calendar me-1"></i>
@@ -280,9 +281,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
     </div>
 </div>
 
-<!-- ============================================
-     MODAL XEM ẢNH
-============================================ -->
+<!-- MODAL XEM ẢNH -->
 <div class="modal fade" id="imageViewerModal" tabindex="-1">
     <div class="modal-dialog modal-xl modal-dialog-centered">
         <div class="modal-content">
@@ -307,11 +306,8 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
     </div>
 </div>
 
-<!-- ============================================
-     CSS STYLES
-============================================ -->
 <style>
-    /* ===== UPLOAD ZONE ===== */
+    /* CSS giữ nguyên như cũ */
     .upload-zone {
         border: 3px dashed #dee2e6;
         border-radius: 10px;
@@ -332,7 +328,6 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
         pointer-events: none;
     }
 
-    /* ===== PREVIEW GRID ===== */
     .preview-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
@@ -376,7 +371,6 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
         transform: scale(1.1);
     }
 
-    /* ===== GALLERY GRID ===== */
     .gallery-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -420,7 +414,6 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
         transform: scale(1.1);
     }
 
-    /* ===== GALLERY OVERLAY ===== */
     .gallery-overlay {
         position: absolute;
         top: 0;
@@ -453,13 +446,11 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
         justify-content: center;
     }
 
-    /* ===== GALLERY INFO ===== */
     .gallery-info {
         padding: 10px;
         background: white;
     }
 
-    /* ===== PROGRESS BAR ===== */
     .progress {
         height: 25px;
     }
@@ -468,7 +459,6 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
         font-weight: bold;
     }
 
-    /* ===== RESPONSIVE ===== */
     @media (max-width: 768px) {
         .gallery-grid {
             grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -481,9 +471,6 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
     }
 </style>
 
-<!-- ============================================
-     JAVASCRIPT
-============================================ -->
 <script>
     // ===== GLOBAL VARIABLES =====
     let selectedFiles = [];
@@ -497,6 +484,56 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
     const uploadProgress = document.getElementById('uploadProgress');
     const progressBar = document.getElementById('progressBar');
     const uploadStatus = document.getElementById('uploadStatus');
+
+    // ===== ✅ HIỂN THỊ LỖI =====
+    function showError(message) {
+        const errorAlert = document.getElementById('errorAlert');
+        const errorMessage = document.getElementById('errorMessage');
+        errorMessage.textContent = message;
+        errorAlert.style.display = 'block';
+        errorAlert.classList.add('show');
+
+        // Scroll to error
+        errorAlert.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+        });
+
+        // Auto hide after 10 seconds
+        setTimeout(() => {
+            hideError();
+        }, 10000);
+    }
+
+    function hideError() {
+        const errorAlert = document.getElementById('errorAlert');
+        errorAlert.classList.remove('show');
+        setTimeout(() => {
+            errorAlert.style.display = 'none';
+        }, 150);
+    }
+
+    // ===== ✅ HIỂN THỊ THÀNH CÔNG =====
+    function showSuccess(message) {
+        const successAlert = document.getElementById('successAlert');
+        const successMessage = document.getElementById('successMessage');
+        successMessage.textContent = message;
+        successAlert.style.display = 'block';
+        successAlert.classList.add('show');
+
+        // Auto hide after 5 seconds
+        setTimeout(() => {
+            hideSuccess();
+        }, 5000);
+    }
+
+    function hideSuccess() {
+        const successAlert = document.getElementById('successAlert');
+        successAlert.classList.remove('show');
+        setTimeout(() => {
+            successAlert.style.display = 'none';
+        }, 150);
+    }
 
     // ===== CLICK TO UPLOAD =====
     uploadZone.addEventListener('click', function() {
@@ -538,24 +575,55 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
         handleFiles(this.files);
     });
 
-    // ===== HANDLE FILES =====
+    // ===== ✅ HANDLE FILES (CẢI THIỆN VALIDATION) =====
     function handleFiles(files) {
-        selectedFiles = Array.from(files).filter(file => {
+        const errors = [];
+        selectedFiles = [];
+
+        Array.from(files).forEach((file, index) => {
+            // Kiểm tra loại file
             if (!file.type.startsWith('image/')) {
-                alert(`${file.name} không phải là file ảnh!`);
-                return false;
+                errors.push(`❌ "${file.name}" không phải là file ảnh hợp lệ`);
+                return;
             }
+
+            // Kiểm tra định dạng
+            const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+            if (!allowedTypes.includes(file.type.toLowerCase())) {
+                errors.push(`❌ "${file.name}" - Chỉ chấp nhận JPG, PNG, GIF, WEBP`);
+                return;
+            }
+
+            // Kiểm tra kích thước
             if (file.size > 5 * 1024 * 1024) {
-                alert(`${file.name} vượt quá 5MB!`);
-                return false;
+                const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+                errors.push(`❌ "${file.name}" (${sizeMB}MB) vượt quá 5MB`);
+                return;
             }
-            return true;
+
+            // Kiểm tra kích thước tối thiểu
+            if (file.size < 1024) {
+                errors.push(`❌ "${file.name}" quá nhỏ (< 1KB)`);
+                return;
+            }
+
+            selectedFiles.push(file);
         });
 
+        // Hiển thị lỗi nếu có
+        if (errors.length > 0) {
+            showError(errors.join('<br>'));
+        }
+
+        // Cập nhật UI
         if (selectedFiles.length > 0) {
             previewFiles();
             uploadBtn.disabled = false;
             fileCount.textContent = `(${selectedFiles.length} ảnh)`;
+
+            if (errors.length === 0) {
+                showSuccess(`✅ Đã chọn ${selectedFiles.length} ảnh hợp lệ`);
+            }
         } else {
             previewContainer.style.display = 'none';
             uploadBtn.disabled = true;
@@ -576,11 +644,15 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                 div.className = 'preview-item';
                 div.innerHTML = `
                     <img src="${e.target.result}" alt="Preview">
-                    <button type="button" class="preview-remove" onclick="removeFile(${index})">
+                    <button type="button" class="preview-remove" onclick="removeFile(${index})" title="Xóa">
                         <i class="fas fa-times"></i>
                     </button>
                 `;
                 previewImages.appendChild(div);
+            };
+
+            reader.onerror = function() {
+                showError(`❌ Không thể đọc file "${file.name}"`);
             };
 
             reader.readAsDataURL(file);
@@ -589,6 +661,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
 
     // ===== REMOVE FILE =====
     function removeFile(index) {
+        const removedFile = selectedFiles[index];
         selectedFiles.splice(index, 1);
 
         // Update file input
@@ -599,6 +672,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
         if (selectedFiles.length > 0) {
             previewFiles();
             fileCount.textContent = `(${selectedFiles.length} ảnh)`;
+            showSuccess(`✅ Đã xóa "${removedFile.name}"`);
         } else {
             previewContainer.style.display = 'none';
             uploadBtn.disabled = true;
@@ -606,14 +680,23 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
         }
     }
 
-    // ===== FORM SUBMIT WITH PROGRESS =====
+    // ===== ✅ FORM SUBMIT WITH BETTER ERROR HANDLING =====
     uploadForm.addEventListener('submit', function(e) {
         e.preventDefault();
+
+        // Kiểm tra lại trước khi upload
+        if (selectedFiles.length === 0) {
+            showError('❌ Vui lòng chọn ít nhất 1 ảnh để tải lên');
+            return;
+        }
 
         const formData = new FormData(this);
 
         uploadBtn.disabled = true;
+        uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang tải lên...';
         uploadProgress.style.display = 'block';
+        progressBar.classList.add('progress-bar-animated');
+        progressBar.classList.remove('bg-success', 'bg-danger');
 
         const xhr = new XMLHttpRequest();
 
@@ -623,36 +706,79 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                 const percentComplete = Math.round((e.loaded / e.total) * 100);
                 progressBar.style.width = percentComplete + '%';
                 progressBar.textContent = percentComplete + '%';
+                uploadStatus.textContent = `Đang tải lên... ${percentComplete}%`;
             }
         });
 
         // Complete
         xhr.addEventListener('load', function() {
-            if (xhr.status === 200) {
-                uploadStatus.textContent = 'Tải lên thành công!';
-                progressBar.classList.remove('progress-bar-animated');
-                progressBar.classList.add('bg-success');
-                progressBar.style.width = '100%';
-                progressBar.textContent = '100%';
+            progressBar.classList.remove('progress-bar-animated');
 
-                setTimeout(() => {
-                    window.location.reload();
-                }, 1500);
-            } else {
-                uploadStatus.textContent = 'Lỗi tải lên!';
-                progressBar.classList.remove('progress-bar-animated');
+            try {
+                const response = JSON.parse(xhr.responseText);
+
+                if (xhr.status === 200 && response.success) {
+                    uploadStatus.textContent = '✅ Tải lên thành công!';
+                    progressBar.classList.add('bg-success');
+                    progressBar.style.width = '100%';
+                    progressBar.textContent = '100%';
+
+                    // Hiển thị chi tiết
+                    let message = `✅ Đã tải lên thành công ${response.uploaded_count} ảnh`;
+                    if (response.errors && response.errors.length > 0) {
+                        message += `<br><br>⚠️ Có ${response.errors.length} lỗi:<br>` + response.errors.join('<br>');
+                        showError(message);
+                    } else {
+                        showSuccess(message);
+                    }
+
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 2000);
+                } else {
+                    // Lỗi từ server
+                    uploadStatus.textContent = '❌ Tải lên thất bại!';
+                    progressBar.classList.add('bg-danger');
+                    uploadBtn.disabled = false;
+                    uploadBtn.innerHTML = '<i class="fas fa-upload me-2"></i>Tải lên <span id="fileCount"></span>';
+
+                    let errorMsg = response.message || 'Lỗi không xác định';
+                    if (response.errors && response.errors.length > 0) {
+                        errorMsg += '<br><br>' + response.errors.join('<br>');
+                    }
+                    showError(errorMsg);
+                }
+            } catch (e) {
+                // Lỗi parse JSON
+                uploadStatus.textContent = '❌ Lỗi xử lý phản hồi!';
                 progressBar.classList.add('bg-danger');
                 uploadBtn.disabled = false;
+                uploadBtn.innerHTML = '<i class="fas fa-upload me-2"></i>Tải lên <span id="fileCount"></span>';
+                showError(`❌ Lỗi parse response: ${e.message}<br><br>Response: ${xhr.responseText.substring(0, 500)}`);
             }
         });
 
         // Error
         xhr.addEventListener('error', function() {
-            uploadStatus.textContent = 'Lỗi kết nối!';
+            uploadStatus.textContent = '❌ Lỗi kết nối!';
+            progressBar.classList.remove('progress-bar-animated');
             progressBar.classList.add('bg-danger');
             uploadBtn.disabled = false;
+            uploadBtn.innerHTML = '<i class="fas fa-upload me-2"></i>Tải lên <span id="fileCount"></span>';
+            showError('❌ Không thể kết nối đến server. Vui lòng kiểm tra kết nối mạng.');
         });
 
+        // Timeout
+        xhr.addEventListener('timeout', function() {
+            uploadStatus.textContent = '❌ Timeout!';
+            progressBar.classList.remove('progress-bar-animated');
+            progressBar.classList.add('bg-danger');
+            uploadBtn.disabled = false;
+            uploadBtn.innerHTML = '<i class="fas fa-upload me-2"></i>Tải lên <span id="fileCount"></span>';
+            showError('❌ Quá thời gian chờ. Vui lòng thử lại.');
+        });
+
+        xhr.timeout = 60000; // 60 seconds
         xhr.open('POST', this.action);
         xhr.send(formData);
     });
@@ -664,7 +790,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
         new bootstrap.Modal(document.getElementById('imageViewerModal')).show();
     }
 
-    // ===== SORTABLE GALLERY (DRAG TO REORDER) =====
+    // ===== SORTABLE GALLERY =====
     <?php if (!empty($images)): ?>
         const galleryContainer = document.getElementById('galleryContainer');
         const saveOrderBtn = document.getElementById('saveOrderBtn');
@@ -725,7 +851,6 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                 });
             });
 
-            // ✅ GỬI REQUEST AJAX
             const formData = new FormData();
             formData.append('action', 'reorder');
             formData.append('court_id', '<?= $court['id'] ?>');
@@ -735,15 +860,19 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                     method: 'POST',
                     body: formData
                 })
-                .then(response => response.text())
+                .then(response => response.json())
                 .then(data => {
-                    alert('Đã lưu thứ tự mới!');
-                    saveOrderBtn.style.display = 'none';
-                    window.location.reload();
+                    if (data.success) {
+                        showSuccess('✅ Đã lưu thứ tự mới!');
+                        saveOrderBtn.style.display = 'none';
+                        setTimeout(() => window.location.reload(), 1500);
+                    } else {
+                        showError('❌ ' + (data.message || 'Lỗi khi lưu thứ tự'));
+                    }
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    alert('Lỗi khi lưu thứ tự!');
+                    showError('❌ Lỗi kết nối khi lưu thứ tự: ' + error.message);
                 });
         });
     <?php endif; ?>
