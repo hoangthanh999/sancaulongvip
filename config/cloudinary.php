@@ -1,75 +1,155 @@
 <?php
-require_once __DIR__ . '/../vendor/autoload.php';
+
+/**
+ * Cloudinary Configuration & Helper Functions
+ * ✅ FIXED: Proper global scope handling
+ */
+
+// ✅ CHECK AUTOLOAD
+$autoloadPath = __DIR__ . '/../vendor/autoload.php';
+if (!file_exists($autoloadPath)) {
+    error_log("❌ FATAL: vendor/autoload.php not found at: {$autoloadPath}");
+
+    // ✅ FALLBACK FUNCTIONS
+    function uploadToCloudinary($filePath, $folder = 'courts', $options = [])
+    {
+        return ['success' => false, 'error' => 'Cloudinary SDK chưa được cài đặt'];
+    }
+
+    function deleteFromCloudinary($publicId)
+    {
+        return false;
+    }
+
+    return null;
+}
+
+require_once $autoloadPath;
 
 use Cloudinary\Cloudinary;
 
+// ✅ KHỞI TẠO CLOUDINARY (GLOBAL SCOPE)
+$GLOBALS['cloudinary_instance'] = null;
+
 try {
-    // ✅ Khởi tạo Cloudinary
-    $cloudinary = new Cloudinary([
+    // ✅ LẤY CREDENTIALS
+    $cloudName = getenv('CLOUDINARY_CLOUD_NAME') ?: 'daycqatf8';
+    $apiKey = getenv('CLOUDINARY_API_KEY') ?: '198866832243758';
+    $apiSecret = getenv('CLOUDINARY_API_SECRET') ?: 'stz41U-hjahRF_N-x8gruYaomHk';
+
+    // ✅ VALIDATE
+    if (empty($cloudName) || empty($apiKey) || empty($apiSecret)) {
+        throw new Exception("Missing Cloudinary credentials");
+    }
+
+    // ✅ KHỞI TẠO
+    $GLOBALS['cloudinary_instance'] = new Cloudinary([
         'cloud' => [
-            'cloud_name' => getenv('CLOUDINARY_CLOUD_NAME') ?: 'daycqatf8',
-            'api_key'    => getenv('CLOUDINARY_API_KEY') ?: '198866832243758',
-            'api_secret' => getenv('CLOUDINARY_API_SECRET') ?: 'stz41U-hjahRF_N-x8gruYaomHk',
+            'cloud_name' => $cloudName,
+            'api_key'    => $apiKey,
+            'api_secret' => $apiSecret,
         ],
     ]);
 
-    /**
-     * Upload ảnh lên Cloudinary
-     */
-    function uploadToCloudinary($filePath, $folder = 'courts', $options = [])
-    {
-        global $cloudinary;
-
-        try {
-            $defaultOptions = [
-                'folder' => $folder,
-                'resource_type' => 'image',
-                'transformation' => [
-                    'quality' => 'auto:good',
-                    'fetch_format' => 'auto'
-                ]
-            ];
-
-            $uploadOptions = array_merge($defaultOptions, $options);
-
-            $result = $cloudinary->uploadApi()->upload($filePath, $uploadOptions);
-
-            return [
-                'success' => true,
-                'url' => $result['secure_url'],
-                'public_id' => $result['public_id'],
-                'width' => $result['width'],
-                'height' => $result['height'],
-                'size' => $result['bytes'],
-                'format' => $result['format']
-            ];
-        } catch (Exception $e) {
-            error_log("❌ Cloudinary upload error: " . $e->getMessage());
-            return [
-                'success' => false,
-                'error' => $e->getMessage()
-            ];
-        }
-    }
-
-    /**
-     * Xóa ảnh trên Cloudinary
-     */
-    function deleteFromCloudinary($publicId)
-    {
-        global $cloudinary;
-
-        try {
-            $result = $cloudinary->uploadApi()->destroy($publicId);
-            return $result['result'] === 'ok';
-        } catch (Exception $e) {
-            error_log("❌ Cloudinary delete error: " . $e->getMessage());
-            return false;
-        }
-    }
-
-    return $cloudinary;
+    error_log("✅ Cloudinary initialized: {$cloudName}");
 } catch (Exception $e) {
-    error_log("❌ Cloudinary init error: " . $e->getMessage());
-    throw new Exception("Không thể khởi tạo Cloudinary: " . $e->getMessage());
+    error_log("❌ Cloudinary init failed: " . $e->getMessage());
+    $GLOBALS['cloudinary_instance'] = null;
 }
+
+/**
+ * ✅ UPLOAD TO CLOUDINARY
+ */
+function uploadToCloudinary($filePath, $folder = 'courts', $options = [])
+{
+    $cloudinary = $GLOBALS['cloudinary_instance'] ?? null;
+
+    if (!$cloudinary) {
+        error_log("❌ uploadToCloudinary: Cloudinary instance is NULL");
+        return [
+            'success' => false,
+            'error' => 'Cloudinary chưa được khởi tạo'
+        ];
+    }
+
+    try {
+        // ✅ VALIDATE FILE
+        if (!file_exists($filePath)) {
+            throw new Exception("File không tồn tại: {$filePath}");
+        }
+
+        $fileSize = filesize($filePath);
+        if ($fileSize === false || $fileSize === 0) {
+            throw new Exception("File rỗng hoặc không đọc được");
+        }
+
+        error_log("📤 Uploading: {$filePath} ({$fileSize} bytes)");
+
+        // ✅ MERGE OPTIONS
+        $defaultOptions = [
+            'folder' => $folder,
+            'resource_type' => 'image',
+            'transformation' => [
+                'quality' => 'auto:good',
+                'fetch_format' => 'auto'
+            ]
+        ];
+
+        $uploadOptions = array_merge($defaultOptions, $options);
+
+        // ✅ UPLOAD
+        $result = $cloudinary->uploadApi()->upload($filePath, $uploadOptions);
+
+        error_log("✅ Upload success: {$result['secure_url']}");
+
+        return [
+            'success' => true,
+            'url' => $result['secure_url'],
+            'public_id' => $result['public_id'],
+            'width' => $result['width'] ?? null,
+            'height' => $result['height'] ?? null,
+            'size' => $result['bytes'] ?? $fileSize,
+            'format' => $result['format'] ?? 'unknown'
+        ];
+    } catch (Exception $e) {
+        error_log("❌ Upload error: " . $e->getMessage());
+        return [
+            'success' => false,
+            'error' => $e->getMessage()
+        ];
+    }
+}
+
+/**
+ * ✅ DELETE FROM CLOUDINARY
+ */
+function deleteFromCloudinary($publicId)
+{
+    $cloudinary = $GLOBALS['cloudinary_instance'] ?? null;
+
+    if (!$cloudinary) {
+        error_log("❌ deleteFromCloudinary: Cloudinary instance is NULL");
+        return false;
+    }
+
+    try {
+        error_log("🗑️ Deleting: {$publicId}");
+
+        $result = $cloudinary->uploadApi()->destroy($publicId);
+        $success = ($result['result'] ?? '') === 'ok';
+
+        if ($success) {
+            error_log("✅ Delete success: {$publicId}");
+        } else {
+            error_log("⚠️ Delete failed: " . json_encode($result));
+        }
+
+        return $success;
+    } catch (Exception $e) {
+        error_log("❌ Delete error: " . $e->getMessage());
+        return false;
+    }
+}
+
+// ✅ RETURN INSTANCE (FOR COMPATIBILITY)
+return $GLOBALS['cloudinary_instance'];
