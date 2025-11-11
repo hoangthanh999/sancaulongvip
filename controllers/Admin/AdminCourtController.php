@@ -73,18 +73,18 @@ class AdminCourtController
 
             try {
                 $courtId = $this->courtModel->create($data);
-                
+
                 if ($courtId) {
                     // ✅ Upload ảnh nếu có
                     if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
                         $result = $this->courtModel->uploadImage($courtId, $_FILES['image'], 'GALLERY', 1, 'Ảnh chính');
-                        
+
                         if (!$result['success']) {
                             setFlashMessage('warning', 'Thêm sân thành công nhưng upload ảnh thất bại: ' . $result['message']);
                             redirect('index.php?page=admin-courts-images&id=' . $courtId);
                         }
                     }
-                    
+
                     setFlashMessage('success', 'Thêm sân thành công!');
                     redirect('index.php?page=admin-courts');
                 } else {
@@ -249,7 +249,7 @@ class AdminCourtController
                     default:
                         setFlashMessage('danger', 'Hành động không hợp lệ!');
                 }
-                
+
                 redirect('index.php?page=admin-courts-images&id=' . $id);
                 return;
             }
@@ -268,194 +268,200 @@ class AdminCourtController
     }
 
     // Upload ảnh mới
- public function uploadImage()
-{
-    requireAdmin();
+    // controllers/Admin/AdminCourtController.php
 
-    // ✅ Kiểm tra method
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        http_response_code(405);
-        echo json_encode(['success' => false, 'message' => 'Method not allowed']);
-        exit;
-    }
+    public function uploadImage()
+    {
+        requireAdmin();
 
-    $courtId = sanitize($_GET['id'] ?? '');
-
-    if (!$courtId || !is_numeric($courtId)) {
-        http_response_code(400);
-        echo json_encode(['success' => false, 'message' => 'ID sân không hợp lệ']);
-        exit;
-    }
-
-    try {
-        // ✅ Kiểm tra sân tồn tại
-        $court = $this->courtModel->getById($courtId);
-        if (!$court) {
-            http_response_code(404);
-            echo json_encode(['success' => false, 'message' => 'Không tìm thấy sân']);
+        // ✅ Kiểm tra method
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['success' => false, 'message' => 'Method not allowed']);
             exit;
         }
 
-        // ✅ Kiểm tra có file upload không
-        if (!isset($_FILES['images']) || empty($_FILES['images']['name'][0])) {
+        // ✅ LẤY ID TỪ POST thay vì GET
+        $courtId = sanitize($_POST['court_id'] ?? $_GET['id'] ?? '');
+
+        if (!$courtId || !is_numeric($courtId)) {
             http_response_code(400);
-            echo json_encode(['success' => false, 'message' => 'Vui lòng chọn ảnh để tải lên']);
+            echo json_encode(['success' => false, 'message' => 'ID sân không hợp lệ']);
             exit;
         }
 
-        // ✅ Load Cloudinary
-        $cloudinary = require __DIR__ . '/../../config/cloudinary.php';
-
-        $uploadedCount = 0;
-        $errors = [];
-        $uploadedImages = [];
-
-        // ✅ Lấy thứ tự hiện tại cao nhất
-        $maxOrder = $this->courtModel->getMaxImageOrder($courtId);
-        $currentOrder = $maxOrder + 1;
-
-        // ✅ Kiểm tra có ảnh chính chưa
-        $hasPrimary = $this->courtModel->hasPrimaryImage($courtId);
-
-        // ✅ Xử lý từng file
-        $files = $_FILES['images'];
-        $fileCount = count($files['name']);
-
-        for ($i = 0; $i < $fileCount; $i++) {
-            // Bỏ qua file rỗng
-            if (empty($files['name'][$i])) {
-                continue;
+        try {
+            // ✅ Kiểm tra sân tồn tại
+            $court = $this->courtModel->getById($courtId);
+            if (!$court) {
+                http_response_code(404);
+                echo json_encode(['success' => false, 'message' => 'Không tìm thấy sân']);
+                exit;
             }
 
-            $fileName = $files['name'][$i];
-            $fileTmpName = $files['tmp_name'][$i];
-            $fileSize = $files['size'][$i];
-            $fileError = $files['error'][$i];
-            $fileType = $files['type'][$i];
-
-            // ✅ Kiểm tra lỗi upload
-            if ($fileError !== UPLOAD_ERR_OK) {
-                $errors[] = "Lỗi upload file {$fileName}: " . $this->getUploadErrorMessage($fileError);
-                continue;
+            // ✅ Kiểm tra có file upload không
+            if (!isset($_FILES['images']) || empty($_FILES['images']['name'][0])) {
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Vui lòng chọn ảnh để tải lên']);
+                exit;
             }
 
-            // ✅ Kiểm tra định dạng
-            $allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-            if (!in_array($fileType, $allowedTypes)) {
-                $errors[] = "File {$fileName} không đúng định dạng (chỉ chấp nhận JPG, PNG, GIF, WEBP)";
-                continue;
+            // ✅ Load Cloudinary
+            $cloudinary = require __DIR__ . '/../../config/cloudinary.php';
+
+            // ✅ KIỂM TRA CLOUDINARY ĐÃ LOAD ĐÚNG CHƯA
+            if (!$cloudinary) {
+                throw new Exception('Không thể kết nối Cloudinary');
             }
 
-            // ✅ Kiểm tra kích thước (5MB)
-            if ($fileSize > 5 * 1024 * 1024) {
-                $errors[] = "File {$fileName} vượt quá 5MB";
-                continue;
-            }
+            $uploadedCount = 0;
+            $errors = [];
+            $uploadedImages = [];
 
-            // ✅ Kiểm tra file có phải ảnh thật không
-            $imageInfo = @getimagesize($fileTmpName);
-            if ($imageInfo === false) {
-                $errors[] = "File {$fileName} không phải là ảnh hợp lệ";
-                continue;
-            }
+            // ✅ Lấy thứ tự hiện tại cao nhất
+            $maxOrder = $this->courtModel->getMaxImageOrder($courtId);
+            $currentOrder = $maxOrder + 1;
 
-            try {
-                // ✅ Upload lên Cloudinary
-                $upload = $cloudinary->uploadApi()->upload($fileTmpName, [
-                    'folder' => 'badminton/courts',
-                    'public_id' => 'court_' . $courtId . '_' . time() . '_' . $i,
-                    'overwrite' => false,
-                    'resource_type' => 'image',
-                    'quality' => 'auto:good',
-                    'fetch_format' => 'auto'
-                ]);
+            // ✅ Kiểm tra có ảnh chính chưa
+            $hasPrimary = $this->courtModel->hasPrimaryImage($courtId);
 
-                // ✅ Lưu vào database
-                $imageData = [
-                    'court_id' => $courtId,
-                    'image_url' => $upload['secure_url'],
-                    'cloudinary_public_id' => $upload['public_id'],
-                    'display_order' => $currentOrder,
-                    'is_primary' => (!$hasPrimary && $i === 0) ? 1 : 0 // Ảnh đầu tiên làm ảnh chính nếu chưa có
-                ];
+            // ✅ Xử lý từng file
+            $files = $_FILES['images'];
+            $fileCount = count($files['name']);
 
-                $imageId = $this->courtModel->addCourtImage($imageData);
-
-                if ($imageId) {
-                    $uploadedCount++;
-                    $currentOrder++;
-                    $hasPrimary = true; // Đã có ảnh chính rồi
-                    
-                    $uploadedImages[] = [
-                        'id' => $imageId,
-                        'url' => $upload['secure_url'],
-                        'is_primary' => $imageData['is_primary']
-                    ];
-                } else {
-                    // Nếu lưu DB thất bại, xóa ảnh trên Cloudinary
-                    $cloudinary->uploadApi()->destroy($upload['public_id']);
-                    $errors[] = "Lỗi lưu thông tin ảnh {$fileName} vào database";
+            for ($i = 0; $i < $fileCount; $i++) {
+                // Bỏ qua file rỗng
+                if (empty($files['name'][$i])) {
+                    continue;
                 }
 
-            } catch (Exception $e) {
-                error_log("Upload image error: " . $e->getMessage());
-                $errors[] = "Lỗi upload {$fileName}: " . $e->getMessage();
-            }
-        }
+                $fileName = $files['name'][$i];
+                $fileTmpName = $files['tmp_name'][$i];
+                $fileSize = $files['size'][$i];
+                $fileError = $files['error'][$i];
+                $fileType = $files['type'][$i];
 
-        // ✅ Trả về kết quả
-        if ($uploadedCount > 0) {
-            $message = "Đã tải lên thành công {$uploadedCount} ảnh";
-            if (!empty($errors)) {
-                $message .= ". Có " . count($errors) . " lỗi: " . implode(', ', $errors);
+                // ✅ Kiểm tra lỗi upload
+                if ($fileError !== UPLOAD_ERR_OK) {
+                    $errors[] = "Lỗi upload file {$fileName}: " . $this->getUploadErrorMessage($fileError);
+                    continue;
+                }
+
+                // ✅ Kiểm tra định dạng
+                $allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+                if (!in_array($fileType, $allowedTypes)) {
+                    $errors[] = "File {$fileName} không đúng định dạng (chỉ chấp nhận JPG, PNG, GIF, WEBP)";
+                    continue;
+                }
+
+                // ✅ Kiểm tra kích thước (5MB)
+                if ($fileSize > 5 * 1024 * 1024) {
+                    $errors[] = "File {$fileName} vượt quá 5MB";
+                    continue;
+                }
+
+                // ✅ Kiểm tra file có phải ảnh thật không
+                $imageInfo = @getimagesize($fileTmpName);
+                if ($imageInfo === false) {
+                    $errors[] = "File {$fileName} không phải là ảnh hợp lệ";
+                    continue;
+                }
+
+                try {
+                    // ✅ Upload lên Cloudinary
+                    $upload = $cloudinary->uploadApi()->upload($fileTmpName, [
+                        'folder' => 'badminton/courts',
+                        'public_id' => 'court_' . $courtId . '_' . time() . '_' . $i,
+                        'overwrite' => false,
+                        'resource_type' => 'image',
+                        'quality' => 'auto:good',
+                        'fetch_format' => 'auto'
+                    ]);
+
+                    // ✅ Lưu vào database
+                    $imageData = [
+                        'court_id' => $courtId,
+                        'image_url' => $upload['secure_url'],
+                        'cloudinary_public_id' => $upload['public_id'],
+                        'display_order' => $currentOrder,
+                        'is_primary' => (!$hasPrimary && $i === 0) ? 1 : 0
+                    ];
+
+                    $imageId = $this->courtModel->addCourtImage($imageData);
+
+                    if ($imageId) {
+                        $uploadedCount++;
+                        $currentOrder++;
+                        $hasPrimary = true;
+
+                        $uploadedImages[] = [
+                            'id' => $imageId,
+                            'url' => $upload['secure_url'],
+                            'is_primary' => $imageData['is_primary']
+                        ];
+                    } else {
+                        // Nếu lưu DB thất bại, xóa ảnh trên Cloudinary
+                        $cloudinary->uploadApi()->destroy($upload['public_id']);
+                        $errors[] = "Lỗi lưu thông tin ảnh {$fileName} vào database";
+                    }
+                } catch (Exception $e) {
+                    error_log("Upload image error: " . $e->getMessage());
+                    $errors[] = "Lỗi upload {$fileName}: " . $e->getMessage();
+                }
             }
 
-            http_response_code(200);
-            echo json_encode([
-                'success' => true,
-                'message' => $message,
-                'uploaded_count' => $uploadedCount,
-                'images' => $uploadedImages,
-                'errors' => $errors
-            ]);
-        } else {
-            http_response_code(400);
+            // ✅ Trả về kết quả
+            if ($uploadedCount > 0) {
+                $message = "Đã tải lên thành công {$uploadedCount} ảnh";
+                if (!empty($errors)) {
+                    $message .= ". Có " . count($errors) . " lỗi";
+                }
+
+                http_response_code(200);
+                echo json_encode([
+                    'success' => true,
+                    'message' => $message,
+                    'uploaded_count' => $uploadedCount,
+                    'images' => $uploadedImages,
+                    'errors' => $errors
+                ]);
+            } else {
+                http_response_code(400);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Không có ảnh nào được tải lên',
+                    'errors' => $errors
+                ]);
+            }
+        } catch (Exception $e) {
+            error_log("AdminCourtController uploadImage error: " . $e->getMessage());
+            http_response_code(500);
             echo json_encode([
                 'success' => false,
-                'message' => 'Không có ảnh nào được tải lên',
-                'errors' => $errors
+                'message' => 'Lỗi hệ thống: ' . $e->getMessage()
             ]);
         }
 
-    } catch (Exception $e) {
-        error_log("AdminCourtController uploadImage error: " . $e->getMessage());
-        http_response_code(500);
-        echo json_encode([
-            'success' => false,
-            'message' => 'Lỗi hệ thống: ' . $e->getMessage()
-        ]);
+        exit;
     }
 
-    exit;
-}
+    /**
+     * Get upload error message
+     */
+    private function getUploadErrorMessage($errorCode)
+    {
+        $errors = [
+            UPLOAD_ERR_INI_SIZE => 'File vượt quá kích thước cho phép trong php.ini',
+            UPLOAD_ERR_FORM_SIZE => 'File vượt quá kích thước cho phép trong form',
+            UPLOAD_ERR_PARTIAL => 'File chỉ được tải lên một phần',
+            UPLOAD_ERR_NO_FILE => 'Không có file nào được tải lên',
+            UPLOAD_ERR_NO_TMP_DIR => 'Thiếu thư mục tạm',
+            UPLOAD_ERR_CANT_WRITE => 'Không thể ghi file vào đĩa',
+            UPLOAD_ERR_EXTENSION => 'Extension PHP đã dừng việc upload'
+        ];
 
-/**
- * Get upload error message
- */
-private function getUploadErrorMessage($errorCode)
-{
-    $errors = [
-        UPLOAD_ERR_INI_SIZE => 'File vượt quá kích thước cho phép trong php.ini',
-        UPLOAD_ERR_FORM_SIZE => 'File vượt quá kích thước cho phép trong form',
-        UPLOAD_ERR_PARTIAL => 'File chỉ được tải lên một phần',
-        UPLOAD_ERR_NO_FILE => 'Không có file nào được tải lên',
-        UPLOAD_ERR_NO_TMP_DIR => 'Thiếu thư mục tạm',
-        UPLOAD_ERR_CANT_WRITE => 'Không thể ghi file vào đĩa',
-        UPLOAD_ERR_EXTENSION => 'Extension PHP đã dừng việc upload'
-    ];
-
-    return $errors[$errorCode] ?? 'Lỗi không xác định';
-}
+        return $errors[$errorCode] ?? 'Lỗi không xác định';
+    }
 
 
     // Set ảnh làm primary
@@ -481,6 +487,8 @@ private function getUploadErrorMessage($errorCode)
     }
 
     // Xóa ảnh
+
+
     private function deleteImage($courtId)
     {
         $imageId = sanitize($_POST['image_id'] ?? '');
@@ -567,7 +575,7 @@ private function getUploadErrorMessage($errorCode)
                     default:
                         setFlashMessage('danger', 'Hành động không hợp lệ!');
                 }
-                
+
                 redirect('index.php?page=admin-courts-pricing&id=' . $id);
                 return;
             }

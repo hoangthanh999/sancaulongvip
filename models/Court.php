@@ -18,7 +18,7 @@ class Court
         try {
             $database = new Database();
             $this->conn = $database->getConnection();
-            
+
             // ✅ Load Cloudinary nếu có
             if ($this->useCloudinary && file_exists(__DIR__ . '/../config/cloudinary.php')) {
                 $this->cloudinary = require __DIR__ . '/../config/cloudinary.php';
@@ -150,20 +150,20 @@ class Court
     {
         try {
             if (!is_numeric($id) || $id <= 0) return null;
-            
+
             // Lấy thông tin sân
             $stmt = $this->conn->prepare("SELECT * FROM courts WHERE id = :id LIMIT 1");
             $stmt->bindParam(':id', $id, PDO::PARAM_INT);
             $stmt->execute();
             $court = $stmt->fetch(PDO::FETCH_ASSOC);
-            
+
             if ($court) {
                 // Lấy tất cả ảnh của sân
                 $court['images'] = $this->getCourtImages($id);
                 // Lấy ảnh primary
                 $court['primary_image'] = $this->getPrimaryImage($id);
             }
-            
+
             return $court;
         } catch (Exception $e) {
             error_log("getById error: " . $e->getMessage());
@@ -174,7 +174,7 @@ class Court
     /** ================================
      *  QUẢN LÝ ẢNH SÂN (HỖ TRỢ CLOUDINARY)
      *  ================================ */
-    
+
     // Lấy tất cả ảnh của sân
     public function getCourtImages($courtId)
     {
@@ -254,17 +254,17 @@ class Court
             $stmt->bindParam(':id', $imageId, PDO::PARAM_INT);
             $stmt->execute();
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
-            
+
             if (!$result) return false;
-            
+
             $courtId = $result['court_id'];
-            
+
             // Bỏ primary của các ảnh khác
             $query = "UPDATE court_images SET is_primary = 0 WHERE court_id = :court_id";
             $stmt = $this->conn->prepare($query);
             $stmt->bindParam(':court_id', $courtId, PDO::PARAM_INT);
             $stmt->execute();
-            
+
             // Set ảnh mới làm primary
             $query = "UPDATE court_images SET is_primary = 1 WHERE id = :id";
             $stmt = $this->conn->prepare($query);
@@ -286,9 +286,9 @@ class Court
             $stmt->bindParam(':id', $imageId, PDO::PARAM_INT);
             $stmt->execute();
             $image = $stmt->fetch(PDO::FETCH_ASSOC);
-            
+
             if (!$image) return false;
-            
+
             // ✅ Xóa từ Cloudinary nếu đang dùng
             if ($this->useCloudinary && $this->cloudinary && strpos($image['image_url'], 'cloudinary.com') !== false) {
                 try {
@@ -301,18 +301,18 @@ class Court
                 } catch (Exception $e) {
                     error_log("Cloudinary delete error: " . $e->getMessage());
                 }
-            } 
+            }
             // ✅ Xóa file local nếu không dùng Cloudinary
             else if (file_exists($image['image_url'])) {
                 unlink($image['image_url']);
             }
-            
+
             // Xóa record trong DB
             $query = "DELETE FROM court_images WHERE id = :id";
             $stmt = $this->conn->prepare($query);
             $stmt->bindParam(':id', $imageId, PDO::PARAM_INT);
             $result = $stmt->execute();
-            
+
             // Nếu xóa ảnh primary, set ảnh khác làm primary
             if ($result && $image['is_primary']) {
                 $query = "UPDATE court_images 
@@ -324,7 +324,7 @@ class Court
                 $stmt->bindParam(':court_id', $image['court_id'], PDO::PARAM_INT);
                 $stmt->execute();
             }
-            
+
             return $result;
         } catch (Exception $e) {
             error_log("deleteImage error: " . $e->getMessage());
@@ -341,7 +341,7 @@ class Court
             if (!in_array($file['type'], $allowedTypes)) {
                 return ['success' => false, 'message' => 'Chỉ chấp nhận file ảnh JPG, PNG, WEBP'];
             }
-            
+
             // Giới hạn kích thước (5MB)
             if ($file['size'] > 5 * 1024 * 1024) {
                 return ['success' => false, 'message' => 'File ảnh không được vượt quá 5MB'];
@@ -366,40 +366,39 @@ class Court
                             ]
                         ]
                     );
-                    
+
                     $imageUrl = $uploadResult['secure_url'];
                     $width = $uploadResult['width'];
                     $height = $uploadResult['height'];
                     $fileSize = $uploadResult['bytes'];
-                    
                 } catch (Exception $e) {
                     error_log("Cloudinary upload error: " . $e->getMessage());
                     return ['success' => false, 'message' => 'Upload lên Cloudinary thất bại: ' . $e->getMessage()];
                 }
-            } 
+            }
             // ✅ UPLOAD LOCAL (FALLBACK)
             else {
                 $uploadDir = 'uploads/courts/';
-                
+
                 if (!file_exists($uploadDir)) {
                     mkdir($uploadDir, 0755, true);
                 }
-                
+
                 $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
                 $fileName = 'court_' . $courtId . '_' . uniqid() . '.' . $extension;
                 $targetPath = $uploadDir . $fileName;
-                
+
                 if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
                     return ['success' => false, 'message' => 'Upload file thất bại'];
                 }
-                
+
                 list($width, $height) = getimagesize($targetPath);
                 $imageUrl = $targetPath;
             }
 
             // ✅ Lưu vào database
             $imageId = $this->addImage($courtId, $imageUrl, $imageType, $isPrimary, $caption, $fileSize, $width, $height);
-            
+
             if ($imageId) {
                 return [
                     'success' => true,
@@ -408,9 +407,8 @@ class Court
                     'image_url' => $imageUrl
                 ];
             }
-            
+
             return ['success' => false, 'message' => 'Lưu database thất bại'];
-            
         } catch (Exception $e) {
             error_log("uploadImage error: " . $e->getMessage());
             return ['success' => false, 'message' => 'Lỗi: ' . $e->getMessage()];
@@ -544,7 +542,7 @@ class Court
             foreach ($images as $image) {
                 $this->deleteImage($image['id']);
             }
-            
+
             // Xóa sân
             $stmt = $this->conn->prepare("DELETE FROM courts WHERE id = :id");
             $stmt->bindParam(':id', $id, PDO::PARAM_INT);
@@ -804,52 +802,52 @@ class Court
         return $result['count'] > 0;
     }
     /**
- * Get max display order for court images
- */
-public function getMaxImageOrder($courtId)
-{
-    try {
-        $stmt = $this->db->prepare("
+     * Get max display order for court images
+     */
+    public function getMaxImageOrder($courtId)
+    {
+        try {
+            $stmt = $this->conn->prepare("
             SELECT COALESCE(MAX(display_order), 0) as max_order 
             FROM court_images 
             WHERE court_id = ?
         ");
-        $stmt->execute([$courtId]);
-        $result = $stmt->fetch(PDO::FETCH_ASSOC);
-        return (int)$result['max_order'];
-    } catch (PDOException $e) {
-        error_log("Get max image order error: " . $e->getMessage());
-        return 0;
+            $stmt->execute([$courtId]);
+            $result = $stmt->fetch(PDO::FETCH_ASSOC);
+            return (int)$result['max_order'];
+        } catch (PDOException $e) {
+            error_log("Get max image order error: " . $e->getMessage());
+            return 0;
+        }
     }
-}
 
-/**
- * Check if court has primary image
- */
-public function hasPrimaryImage($courtId)
-{
-    try {
-        $stmt = $this->db->prepare("
+    /**
+     * Check if court has primary image
+     */
+    public function hasPrimaryImage($courtId)
+    {
+        try {
+            $stmt = $this->conn->prepare("
             SELECT COUNT(*) as count 
             FROM court_images 
             WHERE court_id = ? AND is_primary = 1
         ");
-        $stmt->execute([$courtId]);
-        $result = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $result['count'] > 0;
-    } catch (PDOException $e) {
-        error_log("Check primary image error: " . $e->getMessage());
-        return false;
+            $stmt->execute([$courtId]);
+            $result = $stmt->fetch(PDO::FETCH_ASSOC);
+            return $result['count'] > 0;
+        } catch (PDOException $e) {
+            error_log("Check primary image error: " . $e->getMessage());
+            return false;
+        }
     }
-}
 
-/**
- * Add court image
- */
-public function addCourtImage($data)
-{
-    try {
-        $stmt = $this->db->prepare("
+    /**
+     * Add court image
+     */
+    public function addCourtImage($data)
+    {
+        try {
+            $stmt = $this->conn->prepare("
             INSERT INTO court_images (
                 court_id, 
                 image_url, 
@@ -859,20 +857,19 @@ public function addCourtImage($data)
                 created_at
             ) VALUES (?, ?, ?, ?, ?, NOW())
         ");
-        
-        $stmt->execute([
-            $data['court_id'],
-            $data['image_url'],
-            $data['cloudinary_public_id'],
-            $data['display_order'],
-            $data['is_primary']
-        ]);
 
-        return $this->db->lastInsertId();
-    } catch (PDOException $e) {
-        error_log("Add court image error: " . $e->getMessage());
-        return false;
+            $stmt->execute([
+                $data['court_id'],
+                $data['image_url'],
+                $data['cloudinary_public_id'],
+                $data['display_order'],
+                $data['is_primary']
+            ]);
+
+            return $this->conn->lastInsertId();
+        } catch (PDOException $e) {
+            error_log("Add court image error: " . $e->getMessage());
+            return false;
+        }
     }
-}
-
 }

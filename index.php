@@ -160,49 +160,50 @@ switch ($page) {
         $controller->pricing();
         break;
 
-        // ============================================
-// ADMIN - COURTS IMAGE MANAGEMENT (QUẢN LÝ ẢNH SÂN)
-// ============================================
+    // ============================================
+    // ADMIN - COURTS IMAGE MANAGEMENT (QUẢN LÝ ẢNH SÂN)
+    // ============================================
 
-case 'admin-courts-images':
-    require_once 'controllers/Admin/AdminCourtController.php';
-    $controller = new AdminCourtController();
-    
-    // ✅ Kiểm tra nếu là POST request với action
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-        $action = $_POST['action'];
-        
-        switch ($action) {
-            case 'upload':
-                $controller->uploadImage();
-                exit; // ✅ QUAN TRỌNG: Dừng ngay sau khi upload
-                
-            case 'delete':
-                $controller->deleteImage();
-                exit;
-                
-            case 'set_primary':
-                $controller->setPrimaryImage();
-                exit;
-                
-            case 'reorder':
-                $controller->reorderImages();
-                exit;
-                
-            default:
-                // Action không hợp lệ
-                http_response_code(400);
-                echo json_encode([
-                    'success' => false,
-                    'message' => 'Action không hợp lệ'
-                ]);
-                exit;
+    case 'admin-courts-images':
+        require_once 'controllers/Admin/AdminCourtController.php';
+        $controller = new AdminCourtController();
+
+        // ✅ Kiểm tra nếu là POST request với action
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+            $action = $_POST['action'];
+
+            switch ($action) {
+                case 'upload':
+                    $controller->uploadImage();
+                    exit; // ✅ QUAN TRỌNG: Dừng ngay sau khi upload
+
+                case 'delete':
+                    $controller->deleteImage($_POST['court_id'] ?? $_GET['id'] ?? null);
+                    exit;
+
+                case 'set_primary':
+                    $controller->setPrimaryImage($_POST['court_id'] ?? $_GET['id'] ?? null);
+                    exit;
+
+                case 'reorder':
+                    $controller->reorderImages($_POST['court_id'] ?? $_GET['id'] ?? null);
+                    exit;
+
+                default:
+                    // Action không hợp lệ
+                    http_response_code(400);
+                    echo json_encode([
+                        'success' => false,
+                        'message' => 'Action không hợp lệ'
+                    ]);
+                    exit;
+            }
         }
-    }
-    
-    // ✅ Nếu là GET request → Hiển thị trang quản lý ảnh
-    $controller->manageImages();
-    break;
+
+        // ✅ Nếu là GET request → Hiển thị trang quản lý ảnh
+        $controller->images(); // ✅ SỬA TỪ manageImages() THÀNH images()
+        break;
+
 
     case 'admin-bookings-payment':
         $controller = new AdminPaymentController();
