@@ -168,14 +168,17 @@ switch ($page) {
         require_once 'controllers/Admin/AdminCourtController.php';
         $controller = new AdminCourtController();
 
-        // ✅ Kiểm tra nếu là POST request với action
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-            $action = $_POST['action'];
+        // ✅ KIỂM TRA POST REQUEST TRƯỚC
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $action = $_POST['action'] ?? '';
+
+            // ✅ Set header JSON ngay từ đầu
+            header('Content-Type: application/json; charset=utf-8');
 
             switch ($action) {
                 case 'upload':
                     $controller->uploadImage();
-                    exit; // ✅ QUAN TRỌNG: Dừng ngay sau khi upload
+                    exit; // ✅ QUAN TRỌNG: Phải exit ngay
 
                 case 'delete':
                     $controller->deleteImage($_POST['court_id'] ?? $_GET['id'] ?? null);
@@ -190,18 +193,16 @@ switch ($page) {
                     exit;
 
                 default:
-                    // Action không hợp lệ
-                    http_response_code(400);
                     echo json_encode([
                         'success' => false,
-                        'message' => 'Action không hợp lệ'
+                        'message' => 'Action không hợp lệ: ' . $action
                     ]);
                     exit;
             }
         }
 
-        // ✅ Nếu là GET request → Hiển thị trang quản lý ảnh
-        $controller->images(); // ✅ SỬA TỪ manageImages() THÀNH images()
+        // ✅ Nếu là GET → Hiển thị trang
+        $controller->images();
         break;
 
 

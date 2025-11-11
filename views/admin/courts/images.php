@@ -87,7 +87,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                     </h5>
                 </div>
                 <div class="card-body">
-                    <form action="index.php?page=admin-courts-images&id=<?= $court['id'] ?>"
+                    <form action="<?= $_SERVER['PHP_SELF'] ?>?page=admin-courts-images&id=<?= $court['id'] ?>"
                         method="POST"
                         enctype="multipart/form-data"
                         id="uploadForm">
@@ -693,7 +693,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
     }
 
     // ===== FORM SUBMIT =====
-    uploadForm.addEventListener('submit', function(e) {
+    uploadForm.addEventListener('submit', async function(e) {
         e.preventDefault();
 
         if (selectedFiles.length === 0) {
@@ -709,112 +709,65 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
         progressBar.classList.add('progress-bar-animated');
         progressBar.classList.remove('bg-success', 'bg-danger');
 
-        const xhr = new XMLHttpRequest();
+        try {
+            // ✅ SỬ DỤNG FETCH API
+            const response = await fetch(window.location.href, {
+                method: 'POST',
+                body: formData
+            });
 
-        xhr.upload.addEventListener('progress', function(e) {
-            if (e.lengthComputable) {
-                const percentComplete = Math.round((e.loaded / e.total) * 100);
-                progressBar.style.width = percentComplete + '%';
-                progressBar.textContent = percentComplete + '%';
-                uploadStatus.textContent = `Đang tải lên... ${percentComplete}%`;
+            console.log('=== UPLOAD RESPONSE ===');
+            console.log('Status:', response.status);
+            console.log('Content-Type:', response.headers.get('Content-Type'));
+            console.log('URL:', response.url);
+
+            const contentType = response.headers.get('Content-Type');
+
+            if (!contentType || !contentType.includes('application/json')) {
+                const text = await response.text();
+                console.log('Response Text:', text);
+                throw new Error(`Response không phải JSON. Content-Type: ${contentType}\n\nResponse: ${text.substring(0, 500)}`);
             }
-        });
 
-        xhr.addEventListener('load', function() {
+            const data = await response.json();
+            console.log('Parsed Data:', data);
+
             progressBar.classList.remove('progress-bar-animated');
 
-            console.log('=== UPLOAD RESPONSE DEBUG ===');
-            console.log('Status:', xhr.status);
-            console.log('Response Text:', xhr.responseText);
-            console.log('Content-Type:', xhr.getResponseHeader('Content-Type'));
+            if (response.ok && data.success) {
+                uploadStatus.textContent = '✅ Tải lên thành công!';
+                progressBar.classList.add('bg-success');
+                progressBar.style.width = '100%';
+                progressBar.textContent = '100%';
 
-            try {
-                const contentType = xhr.getResponseHeader('Content-Type');
-                if (!contentType || !contentType.includes('application/json')) {
-                    throw new Error(`Response không phải JSON. Content-Type: ${contentType}`);
-                }
-
-                const response = JSON.parse(xhr.responseText);
-                console.log('Parsed Response:', response);
-
-                if (xhr.status === 200 && response.success) {
-                    uploadStatus.textContent = '✅ Tải lên thành công!';
-                    progressBar.classList.add('bg-success');
-                    progressBar.style.width = '100%';
-                    progressBar.textContent = '100%';
-
-                    let message = `✅ Đã tải lên thành công ${response.uploaded_count} ảnh`;
-                    if (response.errors && response.errors.length > 0) {
-                        message += `<br><br>⚠️ Có ${response.errors.length} lỗi:<br>` + response.errors.join('<br>');
-                        showError(message);
-                    } else {
-                        showSuccess(message);
-                    }
-
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 2000);
+                let message = `✅ Đã tải lên thành công ${data.uploaded_count} ảnh`;
+                if (data.errors && data.errors.length > 0) {
+                    message += `<br><br>⚠️ Có ${data.errors.length} lỗi:<br>` + data.errors.join('<br>');
+                    showError(message);
                 } else {
-                    uploadStatus.textContent = '❌ Tải lên thất bại!';
-                    progressBar.classList.add('bg-danger');
-                    uploadBtn.disabled = false;
-                    uploadBtn.innerHTML = '<i class="fas fa-upload me-2"></i>Tải lên';
-
-                    let errorMsg = response.message || 'Lỗi không xác định';
-                    if (response.errors && response.errors.length > 0) {
-                        errorMsg += '<br><br>' + response.errors.join('<br>');
-                    }
-                    showError(errorMsg);
-                }
-            } catch (e) {
-                console.error('Parse Error:', e);
-
-                uploadStatus.textContent = '❌ Lỗi xử lý phản hồi!';
-                progressBar.classList.add('bg-danger');
-                uploadBtn.disabled = false;
-                uploadBtn.innerHTML = '<i class="fas fa-upload me-2"></i>Tải lên';
-
-                let errorHtml = `
-                    <strong>❌ Lỗi parse JSON:</strong><br>
-                    ${e.message}<br><br>
-                    <strong>HTTP Status:</strong> ${xhr.status}<br>
-                    <strong>Content-Type:</strong> ${xhr.getResponseHeader('Content-Type')}<br><br>
-                    <strong>Response (500 ký tự đầu):</strong><br>
-                    <pre style="background: #f8f9fa; padding: 10px; border-radius: 5px; max-height: 200px; overflow: auto; font-size: 12px;">${xhr.responseText.substring(0, 500)}</pre>
-                `;
-
-                if (xhr.responseText.includes('<!DOCTYPE') || xhr.responseText.includes('<html')) {
-                    errorHtml += '<br><strong>⚠️ Server trả về HTML thay vì JSON. Có thể có lỗi PHP.</strong>';
+                    showSuccess(message);
                 }
 
-                showError(errorHtml);
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
+            } else {
+                throw new Error(data.message || 'Upload failed');
             }
-        });
 
-        xhr.addEventListener('error', function() {
-            console.error('XHR Error Event');
-            uploadStatus.textContent = '❌ Lỗi kết nối!';
+        } catch (error) {
+            console.error('Upload Error:', error);
+
             progressBar.classList.remove('progress-bar-animated');
             progressBar.classList.add('bg-danger');
+            uploadStatus.textContent = '❌ Tải lên thất bại!';
             uploadBtn.disabled = false;
             uploadBtn.innerHTML = '<i class="fas fa-upload me-2"></i>Tải lên';
-            showError('❌ Không thể kết nối đến server. Vui lòng kiểm tra kết nối mạng.');
-        });
 
-        xhr.addEventListener('timeout', function() {
-            console.error('XHR Timeout');
-            uploadStatus.textContent = '❌ Timeout!';
-            progressBar.classList.remove('progress-bar-animated');
-            progressBar.classList.add('bg-danger');
-            uploadBtn.disabled = false;
-            uploadBtn.innerHTML = '<i class="fas fa-upload me-2"></i>Tải lên';
-            showError('❌ Quá thời gian chờ (60s). File có thể quá lớn hoặc mạng chậm.');
-        });
-
-        xhr.timeout = 60000;
-        xhr.open('POST', this.action);
-        xhr.send(formData);
+            showError(`❌ Lỗi: ${error.message}`);
+        }
     });
+
 
     // ===== VIEW IMAGE =====
     function viewImage(imageUrl) {
