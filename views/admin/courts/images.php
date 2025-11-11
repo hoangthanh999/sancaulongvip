@@ -861,6 +861,15 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                 });
         });
     <?php endif; ?>
+    const data = await response.json();
+    console.log('Parsed Data:', data);
+
+    // ✅ THÊM DEBUG CHI TIẾT
+    console.log('Success:', data.success);
+    console.log('Message:', data.message);
+    console.log('Uploaded Count:', data.uploaded_count);
+    console.log('Errors:', data.errors);
+    console.log('Full Response:', JSON.stringify(data, null, 2));
 </script>
 
 <?php include 'views/layouts/admin_footer.php'; ?>
