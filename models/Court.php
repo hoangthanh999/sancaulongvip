@@ -858,7 +858,7 @@ class Court
             ) VALUES (?, ?, ?, ?, ?, NOW())
         ");
 
-            $stmt->execute([
+            $result = $stmt->execute([
                 $data['court_id'],
                 $data['image_url'],
                 $data['cloudinary_public_id'],
@@ -866,7 +866,13 @@ class Court
                 $data['is_primary']
             ]);
 
-            return $this->conn->lastInsertId();
+            if ($result) {
+                error_log("✅ Image saved: court_id={$data['court_id']}, url={$data['image_url']}, is_primary={$data['is_primary']}");
+                return $this->conn->lastInsertId();
+            }
+
+            error_log("❌ Failed to save image to DB");
+            return false;
         } catch (PDOException $e) {
             error_log("Add court image error: " . $e->getMessage());
             return false;

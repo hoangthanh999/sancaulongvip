@@ -275,22 +275,11 @@ class AdminCourtController
         header('Content-Type: application/json; charset=utf-8');
 
         try {
-            // ✅ DEBUG: Log toàn bộ request
-            error_log('=== UPLOAD IMAGE DEBUG ===');
-            error_log('POST data: ' . print_r($_POST, true));
-            error_log('FILES data: ' . print_r($_FILES, true));
-            error_log('Content-Type: ' . ($_SERVER['CONTENT_TYPE'] ?? 'not set'));
-            error_log('Content-Length: ' . ($_SERVER['CONTENT_LENGTH'] ?? 'not set'));
-
             // ✅ VALIDATE
             if (!isset($_POST['court_id']) || !is_numeric($_POST['court_id'])) {
                 echo json_encode([
                     'success' => false,
-                    'message' => '❌ Court ID không hợp lệ',
-                    'debug' => [
-                        'post' => $_POST,
-                        'files' => $_FILES
-                    ]
+                    'message' => '❌ Court ID không hợp lệ'
                 ]);
                 return;
             }
@@ -301,15 +290,7 @@ class AdminCourtController
             if (!isset($_FILES['images']) || empty($_FILES['images']['name'][0])) {
                 echo json_encode([
                     'success' => false,
-                    'message' => '❌ Không có file nào được upload',
-                    'debug' => [
-                        'files_isset' => isset($_FILES['images']),
-                        'files_empty' => empty($_FILES['images']['name'][0] ?? null),
-                        'files_data' => $_FILES,
-                        'post_max_size' => ini_get('post_max_size'),
-                        'upload_max_filesize' => ini_get('upload_max_filesize'),
-                        'max_file_uploads' => ini_get('max_file_uploads')
-                    ]
+                    'message' => '❌ Không có file nào được upload'
                 ]);
                 return;
             }
@@ -330,11 +311,7 @@ class AdminCourtController
                 if (!mkdir($uploadDir, 0755, true)) {
                     echo json_encode([
                         'success' => false,
-                        'message' => '❌ Không thể tạo thư mục upload',
-                        'debug' => [
-                            'upload_dir' => $uploadDir,
-                            'is_writable' => is_writable(dirname($uploadDir))
-                        ]
+                        'message' => '❌ Không thể tạo thư mục upload'
                     ]);
                     return;
                 }
@@ -345,24 +322,14 @@ class AdminCourtController
             $files = $_FILES['images'];
             $fileCount = count($files['name']);
 
-            error_log("Processing {$fileCount} files");
+            // ✅ KIỂM TRA SÂN ĐÃ CÓ ẢNH CHƯA (TRƯỚC KHI LOOP)
+            $existingImages = $this->courtModel->getCourtImages($courtId);
+            $hasExistingImages = !empty($existingImages);
 
             for ($i = 0; $i < $fileCount; $i++) {
                 // ✅ KIỂM TRA LỖI UPLOAD
                 if ($files['error'][$i] !== UPLOAD_ERR_OK) {
-                    $errorMessages = [
-                        UPLOAD_ERR_INI_SIZE => 'File vượt quá upload_max_filesize trong php.ini',
-                        UPLOAD_ERR_FORM_SIZE => 'File vượt quá MAX_FILE_SIZE trong form',
-                        UPLOAD_ERR_PARTIAL => 'File chỉ được upload một phần',
-                        UPLOAD_ERR_NO_FILE => 'Không có file nào được upload',
-                        UPLOAD_ERR_NO_TMP_DIR => 'Thiếu thư mục tạm',
-                        UPLOAD_ERR_CANT_WRITE => 'Không thể ghi file vào disk',
-                        UPLOAD_ERR_EXTENSION => 'PHP extension dừng upload'
-                    ];
-
-                    $errorMsg = $errorMessages[$files['error'][$i]] ?? 'Lỗi không xác định: ' . $files['error'][$i];
-                    $errors[] = "❌ File #{$i} ({$files['name'][$i]}): {$errorMsg}";
-                    error_log("Upload error for file {$i}: {$errorMsg}");
+                    $errors[] = "❌ File #{$i} ({$files['name'][$i]}): " . $this->getUploadErrorMessage($files['error'][$i]);
                     continue;
                 }
 
@@ -370,8 +337,6 @@ class AdminCourtController
                 $fileTmpName = $files['tmp_name'][$i];
                 $fileSize = $files['size'][$i];
                 $fileType = $files['type'][$i];
-
-                error_log("Processing file {$i}: {$fileName}, size: {$fileSize}, type: {$fileType}");
 
                 // ✅ VALIDATE FILE TYPE
                 $allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
@@ -402,20 +367,15 @@ class AdminCourtController
                 // ✅ MOVE FILE
                 if (!move_uploaded_file($fileTmpName, $destination)) {
                     $errors[] = "❌ {$fileName}: Không thể di chuyển file";
-                    error_log("Failed to move file from {$fileTmpName} to {$destination}");
                     continue;
                 }
 
-                error_log("File moved successfully to {$destination}");
-
-                // ✅ SAVE TO DATABASE
                 // ✅ SAVE TO DATABASE
                 $imageUrl = $destination;
                 $displayOrder = $this->courtModel->getMaxImageOrder($courtId) + 1;
 
-                // ✅ Chỉ ảnh đầu tiên trong batch VÀ sân chưa có ảnh nào mới là primary
-                $existingImages = $this->courtModel->getCourtImages($courtId);
-                $isPrimary = ($uploadedCount === 0 && empty($existingImages)) ? 1 : 0;
+                // ✅ CHỈ ẢNH ĐẦU TIÊN TRONG BATCH VÀ SÂN CHƯA CÓ ẢNH MỚI LÀ PRIMARY
+                $isPrimary = ($uploadedCount === 0 && !$hasExistingImages) ? 1 : 0;
 
                 $saved = $this->courtModel->addCourtImage([
                     'court_id' => $courtId,
@@ -425,14 +385,11 @@ class AdminCourtController
                     'is_primary' => $isPrimary
                 ]);
 
-
                 if ($saved) {
                     $uploadedCount++;
-                    error_log("Image saved to DB: {$imageUrl}");
                 } else {
                     @unlink($destination);
                     $errors[] = "❌ {$fileName}: Không thể lưu vào database";
-                    error_log("Failed to save image to DB: {$imageUrl}");
                 }
             }
 
@@ -456,19 +413,14 @@ class AdminCourtController
             }
         } catch (Exception $e) {
             error_log('Upload Exception: ' . $e->getMessage());
-            error_log('Stack trace: ' . $e->getTraceAsString());
 
             echo json_encode([
                 'success' => false,
-                'message' => '❌ Lỗi server: ' . $e->getMessage(),
-                'debug' => [
-                    'file' => $e->getFile(),
-                    'line' => $e->getLine(),
-                    'trace' => $e->getTraceAsString()
-                ]
+                'message' => '❌ Lỗi server: ' . $e->getMessage()
             ]);
         }
     }
+
 
 
     /**

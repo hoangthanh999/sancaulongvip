@@ -61,27 +61,29 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
 
     <?php displayFlashMessage(); ?>
 
+    <!-- ✅ ALERT ĐỘNG - DI CHUYỂN RA NGOÀI -->
+    <div id="errorAlert" class="alert alert-danger alert-dismissible fade mb-3" role="alert" style="display: none;">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <strong>Lỗi!</strong>
+        <div id="errorMessage"></div>
+        <button type="button" class="btn-close" onclick="hideError()"></button>
+    </div>
+
+    <div id="successAlert" class="alert alert-success alert-dismissible fade mb-3" role="alert" style="display: none;">
+        <i class="fas fa-check-circle me-2"></i>
+        <strong>Thành công!</strong>
+        <div id="successMessage"></div>
+        <button type="button" class="btn-close" onclick="hideSuccess()"></button>
+    </div>
+
     <div class="row">
         <!-- UPLOAD FORM -->
         <div class="col-lg-4 mb-4">
-            <!-- ✅ ALERT LỖI ĐỘNG -->
-            <div id="errorAlert" class="alert alert-danger alert-dismissible fade mb-3" role="alert" style="display: none;">
-                <i class="fas fa-exclamation-triangle me-2"></i>
-                <strong>Lỗi!</strong>
-                <div id="errorMessage"></div>
-                <button type="button" class="btn-close" onclick="hideError()"></button>
-            </div>
-
-            <!-- ✅ ALERT THÀNH CÔNG ĐỘNG -->
-            <div id="successAlert" class="alert alert-success alert-dismissible fade mb-3" role="alert" style="display: none;">
-                <i class="fas fa-check-circle me-2"></i>
-                <strong>Thành công!</strong>
-                <div id="successMessage"></div>
-                <button type="button" class="btn-close" onclick="hideSuccess()"></button>
-            </div>
+            <!-- ✅ XÓA 2 ALERT Ở ĐÂY -->
 
             <div class="card shadow-sm">
                 <div class="card-header bg-primary text-white">
+
                     <h5 class="mb-0">
                         <i class="fas fa-cloud-upload-alt me-2"></i>Tải ảnh lên
                     </h5>
