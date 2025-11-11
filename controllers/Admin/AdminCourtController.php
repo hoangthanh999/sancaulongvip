@@ -409,18 +409,22 @@ class AdminCourtController
                 error_log("File moved successfully to {$destination}");
 
                 // ✅ SAVE TO DATABASE
+                // ✅ SAVE TO DATABASE
                 $imageUrl = $destination;
                 $displayOrder = $this->courtModel->getMaxImageOrder($courtId) + 1;
-                $isPrimary = ($uploadedCount === 0 && empty($this->courtModel->getCourtImages($courtId)));
 
-                // ✅ SỬA LẠI: Truyền array thay vì nhiều tham số
+                // ✅ Chỉ ảnh đầu tiên trong batch VÀ sân chưa có ảnh nào mới là primary
+                $existingImages = $this->courtModel->getCourtImages($courtId);
+                $isPrimary = ($uploadedCount === 0 && empty($existingImages)) ? 1 : 0;
+
                 $saved = $this->courtModel->addCourtImage([
                     'court_id' => $courtId,
                     'image_url' => $imageUrl,
-                    'cloudinary_public_id' => null, // ✅ Thêm field này
+                    'cloudinary_public_id' => null,
                     'display_order' => $displayOrder,
-                    'is_primary' => $isPrimary ? 1 : 0
+                    'is_primary' => $isPrimary
                 ]);
+
 
                 if ($saved) {
                     $uploadedCount++;
