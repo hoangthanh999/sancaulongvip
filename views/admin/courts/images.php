@@ -1,3 +1,32 @@
+<?php
+// views/admin/courts/images.php
+
+// ✅ KIỂM TRA ADMIN
+requireAdmin();
+
+// ✅ VALIDATE COURT ID
+$courtId = $_GET['id'] ?? null;
+if (!$courtId || !is_numeric($courtId)) {
+    setFlashMessage('danger', 'ID sân không hợp lệ!');
+    redirect('index.php?page=admin-courts');
+    exit;
+}
+
+// ✅ LẤY THÔNG TIN SÂN
+$court = $this->courtModel->getById($courtId);
+if (!$court) {
+    setFlashMessage('danger', 'Không tìm thấy sân!');
+    redirect('index.php?page=admin-courts');
+    exit;
+}
+
+// ✅ LẤY DANH SÁCH ẢNH
+$images = $this->courtModel->getCourtImages($courtId);
+
+// ✅ PAGE TITLE
+$pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
+?>
+
 <?php include 'views/layouts/admin_header.php'; ?>
 
 <div class="container-fluid">
@@ -53,6 +82,7 @@
 
                         <input type="hidden" name="action" value="upload">
                         <input type="hidden" name="court_id" value="<?= $court['id'] ?>">
+
                         <!-- ✅ DRAG & DROP ZONE -->
                         <div class="upload-zone mb-3" id="uploadZone">
                             <div class="upload-zone-content">
@@ -152,14 +182,9 @@
                         Thư viện ảnh (<?= count($images) ?>)
                     </h5>
                     <?php if (!empty($images)): ?>
-                        <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-outline-primary" id="gridViewBtn">
-                                <i class="fas fa-th"></i>
-                            </button>
-                            <button type="button" class="btn btn-outline-primary" id="listViewBtn">
-                                <i class="fas fa-list"></i>
-                            </button>
-                        </div>
+                        <button type="button" class="btn btn-sm btn-primary" id="saveOrderBtn" style="display: none;">
+                            <i class="fas fa-save me-1"></i>Lưu thứ tự mới
+                        </button>
                     <?php endif; ?>
                 </div>
                 <div class="card-body">
@@ -248,18 +273,6 @@
                                 </div>
                             <?php endforeach; ?>
                         </div>
-
-                        <!-- ✅ REORDER FORM -->
-                        <form method="POST"
-                            action="index.php?page=admin-courts-images&id=<?= $court['id'] ?>"
-                            id="reorderForm"
-                            class="mt-3">
-                            <input type="hidden" name="action" value="reorder">
-                            <input type="hidden" name="image_order" id="imageOrder">
-                            <button type="submit" class="btn btn-primary" id="saveOrderBtn" style="display: none;">
-                                <i class="fas fa-save me-2"></i>Lưu thứ tự mới
-                            </button>
-                        </form>
                     <?php endif; ?>
                 </div>
             </div>
@@ -306,6 +319,7 @@
         text-align: center;
         transition: all 0.3s;
         background: #f8f9fa;
+        cursor: pointer;
     }
 
     .upload-zone:hover,
@@ -354,6 +368,7 @@
         justify-content: center;
         cursor: pointer;
         transition: all 0.3s;
+        z-index: 10;
     }
 
     .preview-remove:hover {
@@ -483,6 +498,11 @@
     const progressBar = document.getElementById('progressBar');
     const uploadStatus = document.getElementById('uploadStatus');
 
+    // ===== CLICK TO UPLOAD =====
+    uploadZone.addEventListener('click', function() {
+        imageInput.click();
+    });
+
     // ===== DRAG & DROP =====
     ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
         uploadZone.addEventListener(eventName, preventDefaults, false);
@@ -555,11 +575,11 @@
                 const div = document.createElement('div');
                 div.className = 'preview-item';
                 div.innerHTML = `
-                <img src="${e.target.result}" alt="Preview">
-                <button type="button" class="preview-remove" onclick="removeFile(${index})">
-                    <i class="fas fa-times"></i>
-                </button>
-            `;
+                    <img src="${e.target.result}" alt="Preview">
+                    <button type="button" class="preview-remove" onclick="removeFile(${index})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
                 previewImages.appendChild(div);
             };
 
@@ -608,44 +628,19 @@
 
         // Complete
         xhr.addEventListener('load', function() {
-            try {
-                const response = JSON.parse(xhr.responseText);
+            if (xhr.status === 200) {
+                uploadStatus.textContent = 'Tải lên thành công!';
+                progressBar.classList.remove('progress-bar-animated');
+                progressBar.classList.add('bg-success');
+                progressBar.style.width = '100%';
+                progressBar.textContent = '100%';
 
-                if (xhr.status === 200 && response.success) {
-                    uploadStatus.textContent = response.message;
-                    progressBar.classList.remove('progress-bar-animated');
-                    progressBar.classList.add('bg-success');
-                    progressBar.style.width = '100%';
-                    progressBar.textContent = '100%';
-
-                    // ✅ Hiển thị thông báo chi tiết
-                    if (response.errors && response.errors.length > 0) {
-                        console.warn('Upload warnings:', response.errors);
-                    }
-
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 1500);
-                } else {
-                    // ✅ Hiển thị lỗi chi tiết
-                    uploadStatus.textContent = response.message || 'Lỗi tải lên!';
-                    progressBar.classList.remove('progress-bar-animated');
-                    progressBar.classList.add('bg-danger');
-                    uploadBtn.disabled = false;
-
-                    // ✅ Log lỗi để debug
-                    console.error('Upload error:', response);
-
-                    // ✅ Hiển thị chi tiết lỗi
-                    if (response.errors && response.errors.length > 0) {
-                        alert('Chi tiết lỗi:\n' + response.errors.join('\n'));
-                    }
-                }
-            } catch (e) {
-                console.error('Parse response error:', e);
-                console.log('Raw response:', xhr.responseText);
-
-                uploadStatus.textContent = 'Lỗi xử lý phản hồi từ server!';
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1500);
+            } else {
+                uploadStatus.textContent = 'Lỗi tải lên!';
+                progressBar.classList.remove('progress-bar-animated');
                 progressBar.classList.add('bg-danger');
                 uploadBtn.disabled = false;
             }
@@ -678,19 +673,20 @@
         document.querySelectorAll('.gallery-item').forEach(item => {
             item.setAttribute('draggable', true);
 
-            item.addEventListener('dragstart', function() {
+            item.addEventListener('dragstart', function(e) {
                 draggedItem = this;
                 this.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
             });
 
             item.addEventListener('dragend', function() {
                 this.classList.remove('dragging');
-                saveOrderBtn.style.display = 'block';
+                saveOrderBtn.style.display = 'inline-block';
             });
 
             item.addEventListener('dragover', function(e) {
                 e.preventDefault();
-                const afterElement = getDragAfterElement(galleryContainer, e.clientY);
+                const afterElement = getDragAfterElement(galleryContainer, e.clientX, e.clientY);
                 if (afterElement == null) {
                     galleryContainer.appendChild(draggedItem);
                 } else {
@@ -699,7 +695,7 @@
             });
         });
 
-        function getDragAfterElement(container, y) {
+        function getDragAfterElement(container, x, y) {
             const draggableElements = [...container.querySelectorAll('.gallery-item:not(.dragging)')];
 
             return draggableElements.reduce((closest, child) => {
@@ -720,7 +716,7 @@
         }
 
         // ===== SAVE NEW ORDER =====
-        document.getElementById('reorderForm').addEventListener('submit', function(e) {
+        saveOrderBtn.addEventListener('click', function() {
             const order = [];
             document.querySelectorAll('.gallery-item').forEach((item, index) => {
                 order.push({
@@ -728,22 +724,29 @@
                     order: index + 1
                 });
             });
-            document.getElementById('imageOrder').value = JSON.stringify(order);
+
+            // ✅ GỬI REQUEST AJAX
+            const formData = new FormData();
+            formData.append('action', 'reorder');
+            formData.append('court_id', '<?= $court['id'] ?>');
+            formData.append('image_order', JSON.stringify(order));
+
+            fetch(window.location.href, {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.text())
+                .then(data => {
+                    alert('Đã lưu thứ tự mới!');
+                    saveOrderBtn.style.display = 'none';
+                    window.location.reload();
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Lỗi khi lưu thứ tự!');
+                });
         });
     <?php endif; ?>
-
-    // ===== VIEW SWITCHER =====
-    document.getElementById('gridViewBtn')?.addEventListener('click', function() {
-        galleryContainer.className = 'gallery-grid';
-        this.classList.add('active');
-        document.getElementById('listViewBtn').classList.remove('active');
-    });
-
-    document.getElementById('listViewBtn')?.addEventListener('click', function() {
-        galleryContainer.className = 'gallery-list';
-        this.classList.add('active');
-        document.getElementById('gridViewBtn').classList.remove('active');
-    });
 </script>
 
 <?php include 'views/layouts/admin_footer.php'; ?>
