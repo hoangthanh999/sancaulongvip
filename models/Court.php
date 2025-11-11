@@ -850,7 +850,8 @@ class Court
             $stmt = $this->conn->prepare("
             INSERT INTO court_images (
                 court_id, 
-                image_url, 
+                image_url,
+                cloudinary_public_id,
                 image_type,
                 display_order, 
                 is_primary,
@@ -859,12 +860,13 @@ class Court
                 width,
                 height,
                 created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
         ");
 
             $result = $stmt->execute([
                 $data['court_id'],
                 $data['image_url'],
+                $data['cloudinary_public_id'] ?? null,
                 $data['image_type'] ?? 'GALLERY',
                 $data['display_order'],
                 $data['is_primary'],
@@ -875,15 +877,28 @@ class Court
             ]);
 
             if ($result) {
-                error_log("✅ Image saved: court_id={$data['court_id']}, url={$data['image_url']}, is_primary={$data['is_primary']}");
+                error_log("✅ Image saved: court_id={$data['court_id']}, cloudinary_id={$data['cloudinary_public_id']}");
                 return $this->conn->lastInsertId();
             }
 
-            error_log("❌ Failed to save image to DB");
             return false;
         } catch (PDOException $e) {
             error_log("❌ Add court image error: " . $e->getMessage());
             return false;
+        }
+    }
+
+    public function getCourtImageById($imageId)
+    {
+        try {
+            $stmt = $this->conn->prepare("
+            SELECT * FROM court_images WHERE id = ?
+        ");
+            $stmt->execute([$imageId]);
+            return $stmt->fetch(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log("Get court image error: " . $e->getMessage());
+            return null;
         }
     }
 }
