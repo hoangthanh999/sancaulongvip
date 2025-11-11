@@ -411,9 +411,16 @@ class AdminCourtController
                 // ✅ SAVE TO DATABASE
                 $imageUrl = $destination;
                 $displayOrder = $this->courtModel->getMaxImageOrder($courtId) + 1;
-                $isPrimary = ($uploadedCount === 0 && $this->courtModel->getCourtImages($courtId) === []);
+                $isPrimary = ($uploadedCount === 0 && empty($this->courtModel->getCourtImages($courtId)));
 
-                $saved = $this->courtModel->addCourtImage($courtId, $imageUrl, $displayOrder, $isPrimary);
+                // ✅ SỬA LẠI: Truyền array thay vì nhiều tham số
+                $saved = $this->courtModel->addCourtImage([
+                    'court_id' => $courtId,
+                    'image_url' => $imageUrl,
+                    'cloudinary_public_id' => null, // ✅ Thêm field này
+                    'display_order' => $displayOrder,
+                    'is_primary' => $isPrimary ? 1 : 0
+                ]);
 
                 if ($saved) {
                     $uploadedCount++;
