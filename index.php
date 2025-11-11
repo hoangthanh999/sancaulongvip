@@ -163,36 +163,41 @@ switch ($page) {
     // ============================================
     // ADMIN - COURTS IMAGE MANAGEMENT (QUẢN LÝ ẢNH SÂN)
     // ============================================
-
     case 'admin-courts-images':
         require_once 'controllers/Admin/AdminCourtController.php';
         $controller = new AdminCourtController();
 
-        // ✅ KIỂM TRA POST REQUEST TRƯỚC
+        // ✅ KIỂM TRA POST REQUEST
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $action = $_POST['action'] ?? '';
 
-            // ✅ Set header JSON ngay từ đầu
-            header('Content-Type: application/json; charset=utf-8');
+            // ✅ BẮT ĐẦU OUTPUT BUFFERING
+            ob_start();
 
             switch ($action) {
                 case 'upload':
+                    ob_end_clean(); // ✅ Xóa buffer trước khi gọi
                     $controller->uploadImage();
-                    exit; // ✅ QUAN TRỌNG: Phải exit ngay
+                    exit;
 
                 case 'delete':
-                    $controller->deleteImage($_POST['court_id'] ?? $_GET['id'] ?? null);
+                    ob_end_clean();
+                    $controller->deleteImage();
                     exit;
 
                 case 'set_primary':
+                    ob_end_clean();
                     $controller->setPrimaryImage($_POST['court_id'] ?? $_GET['id'] ?? null);
                     exit;
 
                 case 'reorder':
+                    ob_end_clean();
                     $controller->reorderImages($_POST['court_id'] ?? $_GET['id'] ?? null);
                     exit;
 
                 default:
+                    ob_end_clean();
+                    header('Content-Type: application/json; charset=utf-8');
                     echo json_encode([
                         'success' => false,
                         'message' => 'Action không hợp lệ: ' . $action
@@ -204,7 +209,6 @@ switch ($page) {
         // ✅ Nếu là GET → Hiển thị trang
         $controller->images();
         break;
-
 
     case 'admin-bookings-payment':
         $controller = new AdminPaymentController();

@@ -268,21 +268,30 @@ class AdminCourtController
     }
 
     // Upload ảnh mới
-    // controllers/Admin/AdminCourtController.php
     public function uploadImage()
     {
+        // ✅ BẮT ĐẦU OUTPUT BUFFERING
+        ob_start();
+
         try {
             // ✅ VALIDATE REQUEST
             if (!isset($_POST['court_id']) || !isset($_FILES['images'])) {
+                ob_end_clean();
                 return $this->jsonResponse(['success' => false, 'message' => '❌ Thiếu thông tin']);
             }
 
             $courtId = (int)$_POST['court_id'];
 
             // ✅ VALIDATE COURT EXISTS
-            $court = $this->courtModel->getCourtById($courtId);
+            $court = $this->courtModel->getById($courtId);
             if (!$court) {
+                ob_end_clean();
                 return $this->jsonResponse(['success' => false, 'message' => '❌ Sân không tồn tại']);
+            }
+
+            // ✅ LOAD CLOUDINARY FUNCTIONS
+            if (!function_exists('uploadToCloudinary')) {
+                require_once __DIR__ . '/../../config/cloudinary.php';
             }
 
             // ✅ CHECK EXISTING IMAGES
@@ -299,12 +308,14 @@ class AdminCourtController
             $maxFileSize = 5 * 1024 * 1024; // 5MB
 
             // ✅ PROCESS EACH FILE
-            for ($i = 0; $i < count($files['name']); $i++) {
-                $fileName = $files['name'][$i];
-                $fileTmpName = $files['tmp_name'][$i];
-                $fileSize = $files['size'][$i];
-                $fileError = $files['error'][$i];
-                $fileType = $files['type'][$i];
+            $fileCount = is_array($files['name']) ? count($files['name']) : 1;
+
+            for ($i = 0; $i < $fileCount; $i++) {
+                $fileName = is_array($files['name']) ? $files['name'][$i] : $files['name'];
+                $fileTmpName = is_array($files['tmp_name']) ? $files['tmp_name'][$i] : $files['tmp_name'];
+                $fileSize = is_array($files['size']) ? $files['size'][$i] : $files['size'];
+                $fileError = is_array($files['error']) ? $files['error'][$i] : $files['error'];
+                $fileType = is_array($files['type']) ? $files['type'][$i] : $files['type'];
 
                 // ✅ CHECK UPLOAD ERROR
                 if ($fileError !== UPLOAD_ERR_OK) {
@@ -378,6 +389,9 @@ class AdminCourtController
                 }
             }
 
+            // ✅ XÓA OUTPUT BUFFER
+            ob_end_clean();
+
             // ✅ RESPONSE
             if ($uploadedCount > 0) {
                 return $this->jsonResponse([
@@ -396,12 +410,23 @@ class AdminCourtController
                 ]);
             }
         } catch (Exception $e) {
+            ob_end_clean();
             error_log("Upload error: " . $e->getMessage());
             return $this->jsonResponse([
                 'success' => false,
                 'message' => '❌ Lỗi hệ thống: ' . $e->getMessage()
             ]);
         }
+    }
+
+    /**
+     * Helper: JSON Response
+     */
+    private function jsonResponse($data)
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
     }
 
 
