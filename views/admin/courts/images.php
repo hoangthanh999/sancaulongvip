@@ -64,7 +64,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
     <div class="row">
         <!-- UPLOAD FORM -->
         <div class="col-lg-4 mb-4">
-            <!-- ✅ THÊM ALERT HIỂN THỊ LỖI ĐỘNG Ở ĐÂY -->
+            <!-- ✅ ALERT LỖI ĐỘNG -->
             <div id="errorAlert" class="alert alert-danger alert-dismissible fade mb-3" role="alert" style="display: none;">
                 <i class="fas fa-exclamation-triangle me-2"></i>
                 <strong>Lỗi!</strong>
@@ -72,7 +72,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                 <button type="button" class="btn-close" onclick="hideError()"></button>
             </div>
 
-            <!-- ✅ THÊM ALERT HIỂN THỊ THÀNH CÔNG ĐỘNG Ở ĐÂY -->
+            <!-- ✅ ALERT THÀNH CÔNG ĐỘNG -->
             <div id="successAlert" class="alert alert-success alert-dismissible fade mb-3" role="alert" style="display: none;">
                 <i class="fas fa-check-circle me-2"></i>
                 <strong>Thành công!</strong>
@@ -204,9 +204,10 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                             <i class="fas fa-images fa-5x text-muted mb-4"></i>
                             <h4 class="text-muted">Chưa có ảnh nào</h4>
                             <p class="text-muted">Hãy tải lên ảnh đầu tiên cho sân này</p>
-                            <button class="btn btn-primary" onclick="document.getElementById('imageInput').click()">
+                            <!-- ✅ SỬA NÚT THÊM ẢNH NGAY -->
+                            <label for="imageInput" class="btn btn-primary" style="cursor: pointer;">
                                 <i class="fas fa-plus me-2"></i>Thêm ảnh ngay
-                            </button>
+                            </label>
                         </div>
                     <?php else: ?>
                         <!-- GALLERY GRID -->
@@ -309,7 +310,6 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
 </div>
 
 <style>
-    /* CSS giữ nguyên */
     .upload-zone {
         border: 3px dashed #dee2e6;
         border-radius: 10px;
@@ -487,14 +487,14 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
     const progressBar = document.getElementById('progressBar');
     const uploadStatus = document.getElementById('uploadStatus');
 
-    // ===== ✅ HIỂN THỊ LỖI (SỬA LẠI) =====
+    // ===== HIỂN THỊ LỖI =====
     function showError(message) {
         const errorAlert = document.getElementById('errorAlert');
         const errorMessage = document.getElementById('errorMessage');
 
         if (!errorAlert || !errorMessage) {
             console.error('Error alert elements not found!');
-            alert(message); // Fallback
+            alert(message);
             return;
         }
 
@@ -502,16 +502,12 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
         errorAlert.style.display = 'block';
         errorAlert.classList.add('show');
 
-        // Scroll to error
         errorAlert.scrollIntoView({
             behavior: 'smooth',
             block: 'center'
         });
 
-        // Auto hide after 10 seconds
-        setTimeout(() => {
-            hideError();
-        }, 10000);
+        setTimeout(() => hideError(), 10000);
     }
 
     function hideError() {
@@ -524,7 +520,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
         }, 150);
     }
 
-    // ===== ✅ HIỂN THỊ THÀNH CÔNG (SỬA LẠI) =====
+    // ===== HIỂN THỊ THÀNH CÔNG =====
     function showSuccess(message) {
         const successAlert = document.getElementById('successAlert');
         const successMessage = document.getElementById('successMessage');
@@ -538,10 +534,7 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
         successAlert.style.display = 'block';
         successAlert.classList.add('show');
 
-        // Auto hide after 5 seconds
-        setTimeout(() => {
-            hideSuccess();
-        }, 5000);
+        setTimeout(() => hideSuccess(), 5000);
     }
 
     function hideSuccess() {
@@ -555,7 +548,11 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
     }
 
     // ===== CLICK TO UPLOAD =====
-    uploadZone.addEventListener('click', function() {
+    uploadZone.addEventListener('click', function(e) {
+        // ✅ Không trigger nếu click vào label "Chọn ảnh"
+        if (e.target.closest('label[for="imageInput"]')) {
+            return;
+        }
         imageInput.click();
     });
 
@@ -710,7 +707,6 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
         progressBar.classList.remove('bg-success', 'bg-danger');
 
         try {
-            // ✅ SỬ DỤNG FETCH API
             const response = await fetch(window.location.href, {
                 method: 'POST',
                 body: formData
@@ -719,7 +715,6 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
             console.log('=== UPLOAD RESPONSE ===');
             console.log('Status:', response.status);
             console.log('Content-Type:', response.headers.get('Content-Type'));
-            console.log('URL:', response.url);
 
             const contentType = response.headers.get('Content-Type');
 
@@ -767,7 +762,6 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
             showError(`❌ Lỗi: ${error.message}`);
         }
     });
-
 
     // ===== VIEW IMAGE =====
     function viewImage(imageUrl) {
@@ -861,15 +855,6 @@ $pageTitle = 'Quản lý ảnh: ' . htmlspecialchars($court['name']);
                 });
         });
     <?php endif; ?>
-    const data = await response.json();
-    console.log('Parsed Data:', data);
-
-    // ✅ THÊM DEBUG CHI TIẾT
-    console.log('Success:', data.success);
-    console.log('Message:', data.message);
-    console.log('Uploaded Count:', data.uploaded_count);
-    console.log('Errors:', data.errors);
-    console.log('Full Response:', JSON.stringify(data, null, 2));
 </script>
 
 <?php include 'views/layouts/admin_footer.php'; ?>
