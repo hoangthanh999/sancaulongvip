@@ -851,19 +851,27 @@ class Court
             INSERT INTO court_images (
                 court_id, 
                 image_url, 
-                cloudinary_public_id, 
+                image_type,
                 display_order, 
                 is_primary,
+                caption,
+                file_size,
+                width,
+                height,
                 created_at
-            ) VALUES (?, ?, ?, ?, ?, NOW())
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
         ");
 
             $result = $stmt->execute([
                 $data['court_id'],
                 $data['image_url'],
-                $data['cloudinary_public_id'],
+                $data['image_type'] ?? 'GALLERY',
                 $data['display_order'],
-                $data['is_primary']
+                $data['is_primary'],
+                $data['caption'] ?? null,
+                $data['file_size'] ?? null,
+                $data['width'] ?? null,
+                $data['height'] ?? null
             ]);
 
             if ($result) {
@@ -874,7 +882,7 @@ class Court
             error_log("❌ Failed to save image to DB");
             return false;
         } catch (PDOException $e) {
-            error_log("Add court image error: " . $e->getMessage());
+            error_log("❌ Add court image error: " . $e->getMessage());
             return false;
         }
     }

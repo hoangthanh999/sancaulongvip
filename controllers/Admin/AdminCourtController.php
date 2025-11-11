@@ -370,6 +370,7 @@ class AdminCourtController
                     continue;
                 }
 
+
                 // ✅ SAVE TO DATABASE
                 $imageUrl = $destination;
                 $displayOrder = $this->courtModel->getMaxImageOrder($courtId) + 1;
@@ -380,9 +381,13 @@ class AdminCourtController
                 $saved = $this->courtModel->addCourtImage([
                     'court_id' => $courtId,
                     'image_url' => $imageUrl,
-                    'cloudinary_public_id' => null,
+                    'image_type' => 'GALLERY',
                     'display_order' => $displayOrder,
-                    'is_primary' => $isPrimary
+                    'is_primary' => $isPrimary,
+                    'caption' => null,
+                    'file_size' => $fileSize,
+                    'width' => $imageInfo[0],
+                    'height' => $imageInfo[1]
                 ]);
 
                 if ($saved) {
