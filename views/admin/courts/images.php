@@ -1,5 +1,3 @@
-<?php include 'views/layouts/admin_header.php'; ?>
-
 <div class="container-fluid">
     <!-- ============================================
          HEADER & BREADCRUMB
