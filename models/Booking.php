@@ -322,38 +322,38 @@ class Booking
         }
     }
 
-   public function create($data)
-{
-    try {
-        $sql = "INSERT INTO {$this->table_name} 
+    public function create($data)
+    {
+        try {
+            $sql = "INSERT INTO {$this->table_name} 
                 (user_id, court_id, schedule_id, date, time_start, time_end, 
                  total_amount, deposit_amount, booking_type, payment_status, status, notes, created_at)
                 VALUES 
                 (:user_id, :court_id, :schedule_id, :date, :time_start, :time_end,
                  :total_amount, :deposit_amount, :booking_type, :payment_status, 'PENDING', :notes, NOW())";
 
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bindParam(':user_id', $data['user_id']);
-        $stmt->bindParam(':court_id', $data['court_id']);
-        $stmt->bindParam(':schedule_id', $data['schedule_id']);
-        $stmt->bindParam(':date', $data['date']);
-        $stmt->bindParam(':time_start', $data['time_start']);
-        $stmt->bindParam(':time_end', $data['time_end']);
-        $stmt->bindParam(':total_amount', $data['total_amount']);
-        $stmt->bindParam(':deposit_amount', $data['deposit_amount']);
-        $stmt->bindParam(':booking_type', $data['booking_type']);
-        $stmt->bindParam(':payment_status', $data['payment_status']); // ✅ NEW
-        $stmt->bindParam(':notes', $data['notes']);
+            $stmt = $this->conn->prepare($sql);
+            $stmt->bindParam(':user_id', $data['user_id']);
+            $stmt->bindParam(':court_id', $data['court_id']);
+            $stmt->bindParam(':schedule_id', $data['schedule_id']);
+            $stmt->bindParam(':date', $data['date']);
+            $stmt->bindParam(':time_start', $data['time_start']);
+            $stmt->bindParam(':time_end', $data['time_end']);
+            $stmt->bindParam(':total_amount', $data['total_amount']);
+            $stmt->bindParam(':deposit_amount', $data['deposit_amount']);
+            $stmt->bindParam(':booking_type', $data['booking_type']);
+            $stmt->bindParam(':payment_status', $data['payment_status']); // ✅ NEW
+            $stmt->bindParam(':notes', $data['notes']);
 
-        if ($stmt->execute()) {
-            return $this->conn->lastInsertId();
+            if ($stmt->execute()) {
+                return $this->conn->lastInsertId();
+            }
+            return false;
+        } catch (Exception $e) {
+            error_log("create error: " . $e->getMessage());
+            return false;
         }
-        return false;
-    } catch (Exception $e) {
-        error_log("create error: " . $e->getMessage());
-        return false;
     }
-}
 
 
     public function cancelBooking($bookingId, $reason = null)
@@ -559,12 +559,19 @@ class Booking
     public function createPayment($data)
     {
         try {
-            $query = "INSERT INTO payments (booking_id, method_id, amount, transaction_id, status, created_at) VALUES (:booking_id, :method_id, :amount, :transaction_id, 'COMPLETED', NOW())";
+            // ✅ Lấy status từ $data, mặc định là PENDING
+            $status = $data['status'] ?? 'PENDING';
+
+            $query = "INSERT INTO payments (booking_id, method_id, amount, transaction_id, status, created_at) 
+                  VALUES (:booking_id, :method_id, :amount, :transaction_id, :status, NOW())";
+
             $stmt = $this->conn->prepare($query);
             $stmt->bindParam(':booking_id', $data['booking_id'], PDO::PARAM_INT);
             $stmt->bindParam(':method_id', $data['method_id'], PDO::PARAM_INT);
             $stmt->bindParam(':amount', $data['amount']);
             $stmt->bindParam(':transaction_id', $data['transaction_id']);
+            $stmt->bindParam(':status', $status);
+
             if ($stmt->execute()) {
                 return $this->conn->lastInsertId();
             }
@@ -574,6 +581,7 @@ class Booking
             return false;
         }
     }
+
     public function updatePaymentStatus($bookingId, $paymentStatus)
     {
         try {
