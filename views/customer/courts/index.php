@@ -9,6 +9,146 @@ function buildPaginationUrl($page)
 ?>
 
 <style>
+    /* ===== HIỂN THỊ ẢNH CLOUDINARY ===== */
+    .court-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.5s ease;
+        display: block;
+    }
+
+    .court-card:hover .court-image {
+        transform: scale(1.1);
+    }
+
+    .court-image-wrapper {
+        position: relative;
+        height: 250px;
+        overflow: hidden;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    /* ✅ LOADING EFFECT */
+    .court-image[loading="lazy"] {
+        animation: shimmer 1.5s infinite;
+    }
+
+    @keyframes shimmer {
+        0% {
+            opacity: 0.6;
+        }
+
+        50% {
+            opacity: 1;
+        }
+
+        100% {
+            opacity: 0.6;
+        }
+    }
+
+    /* ✅ FALLBACK ICON (GIỮ NGUYÊN) */
+    .court-image-bg {
+        height: 100%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.5s ease;
+    }
+
+    .court-card:hover .court-image-bg {
+        transform: scale(1.1);
+    }
+
+    .court-image-bg::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+        animation: rotate 15s linear infinite;
+    }
+
+    @keyframes rotate {
+        from {
+            transform: rotate(0deg);
+        }
+
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .court-image-icon {
+        position: relative;
+        z-index: 1;
+        animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+
+        0%,
+        100% {
+            transform: translateY(0px);
+        }
+
+        50% {
+            transform: translateY(-20px);
+        }
+    }
+
+    /* ✅ OVERLAY KHI HOVER */
+    .court-image-wrapper::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.5) 100%);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        pointer-events: none;
+    }
+
+    .court-card:hover .court-image-wrapper::after {
+        opacity: 1;
+    }
+
+    /* ✅ ICON XEM ẢNH KHI HOVER */
+    .court-image-wrapper::before {
+        content: '\f06e';
+        /* FontAwesome eye icon */
+        font-family: 'Font Awesome 5 Free';
+        font-weight: 900;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 40px;
+        color: white;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        z-index: 10;
+        pointer-events: none;
+    }
+
+    .court-card:hover .court-image-wrapper::before {
+        opacity: 1;
+    }
+
+    .court-image-icon i {
+        font-size: 80px;
+        color: rgba(255, 255, 255, 0.3);
+        filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.2));
+    }
+
     .courts-wrapper {
         background: linear-gradient(-45deg, #667eea, #764ba2, #f093fb, #4facfe);
         background-size: 400% 400%;
