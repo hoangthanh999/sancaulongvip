@@ -1,7 +1,9 @@
 {
     "require": {
         "php": ">=8.0",
+        "ext-mbstring": "*",
         "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
         "cloudinary/cloudinary_php": "^3.1"
     }
 }
