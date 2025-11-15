@@ -1,4 +1,6 @@
-<?php include 'views/layouts/customer_header.php'; ?>
+<?php include 'views/layouts/customer_header.php';
+require_once __DIR__ . '/config/cloudinary.php';  ?>
+
 
 <style>
   @keyframes fadeInUp {
