@@ -552,11 +552,33 @@ function buildPaginationUrl($page)
                     <div class="col-md-6 col-lg-4">
                         <div class="court-card">
                             <div class="court-image-wrapper">
-                                <div class="court-image-bg">
-                                    <div class="court-image-icon">
-                                        <i class="fas fa-volleyball-ball"></i>
+                                <?php
+                                $primaryImage = $court['primary_image'] ?? 'https://via.placeholder.com/800x600?text=No+Image';
+                                ?>
+
+                                <?php if (!empty($court['primary_image'])): ?>
+                                    <!-- ✅ HIỂN THỊ ẢNH TỪ CLOUDINARY -->
+                                    <img src="<?= htmlspecialchars($primaryImage) ?>"
+                                        alt="<?= htmlspecialchars($court['name']) ?>"
+                                        class="court-image"
+                                        loading="lazy"
+                                        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+
+                                    <!-- ✅ FALLBACK NẾU ẢNH LỖI -->
+                                    <div class="court-image-bg" style="display: none;">
+                                        <div class="court-image-icon">
+                                            <i class="fas fa-volleyball-ball"></i>
+                                        </div>
                                     </div>
-                                </div>
+                                <?php else: ?>
+                                    <!-- ✅ HIỂN THỊ ICON NẾU KHÔNG CÓ ẢNH -->
+                                    <div class="court-image-bg">
+                                        <div class="court-image-icon">
+                                            <i class="fas fa-volleyball-ball"></i>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+
                                 <?php
                                 $statusConfig = [
                                     'ACTIVE' => ['class' => 'badge-active', 'text' => '✓ Hoạt động'],
@@ -569,6 +591,7 @@ function buildPaginationUrl($page)
                                     <?= $status['text'] ?>
                                 </span>
                             </div>
+
 
                             <div class="card-body">
                                 <h5 class="court-title">
