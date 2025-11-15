@@ -136,12 +136,21 @@ class BookingController
                     redirect('index.php?page=booking-create&court_id=' . $courtId . '&date=' . $date);
                 }
 
-                // Determine initial payment_status
+                // ✅ FIX: Luôn tạo booking với status PENDING
+                $bookingStatus = 'PENDING'; // Chờ admin xác nhận
+
+                // ✅ FIX: Payment status phụ thuộc vào payment_method
                 $paymentStatus = 'UNPAID';
-                if ($paymentType === 'deposit') {
-                    $paymentStatus = 'DEPOSIT'; // Đã đặt cọc
-                } elseif ($paymentType === 'full') {
-                    $paymentStatus = 'PAID'; // Đã thanh toán đủ
+                if ($paymentMethod === 'transfer') {
+                    // Nếu chuyển khoản, coi như đã thanh toán (cần verify sau)
+                    if ($paymentType === 'deposit') {
+                        $paymentStatus = 'DEPOSIT'; // Đã đặt cọc
+                    } else {
+                        $paymentStatus = 'PAID'; // Đã thanh toán đủ
+                    }
+                } else {
+                    // Nếu tiền mặt, chờ thanh toán khi đến sân
+                    $paymentStatus = 'UNPAID';
                 }
 
                 // Create booking
@@ -155,6 +164,7 @@ class BookingController
                     'total_amount' => $totalAmount,
                     'deposit_amount' => $depositAmount,
                     'booking_type' => 'SINGLE',
+                    'status' => $bookingStatus, // ✅ PENDING
                     'payment_status' => $paymentStatus,
                     'notes' => $notes
                 ];
@@ -175,21 +185,32 @@ class BookingController
 
                 $transactionId = 'TXN' . time() . rand(1000, 9999);
 
+                // ✅ FIX: Payment status phụ thuộc vào payment_method
+                $paymentRecordStatus = 'PENDING';
+                if ($paymentMethod === 'transfer') {
+                    $paymentRecordStatus = 'COMPLETED'; // Giả định đã chuyển khoản
+                }
+
                 $paymentData = [
                     'booking_id' => $bookingId,
                     'method_id' => $paymentMethodId,
                     'amount' => $amountToPay,
                     'transaction_id' => $transactionId,
-                    'status' => $paymentMethod === 'cash' ? 'PENDING' : 'COMPLETED'
+                    'status' => $paymentRecordStatus
                 ];
 
                 $paymentId = $this->bookingModel->createPayment($paymentData);
 
                 if ($paymentId) {
-                    // Update booking status to CONFIRMED
-                    $this->bookingModel->updateStatus($bookingId, 'CONFIRMED');
+                    // ✅ FIX: KHÔNG tự động chuyển sang CONFIRMED
+                    // Chỉ hiển thị thông báo thành công
 
-                    setFlashMessage('success', 'Đặt sân thành công! Mã booking: #' . $bookingId);
+                    if ($paymentMethod === 'transfer') {
+                        setFlashMessage('success', 'Đặt sân thành công! Đơn đặt sân của bạn đang chờ xác nhận. Mã booking: #' . $bookingId);
+                    } else {
+                        setFlashMessage('success', 'Đặt sân thành công! Vui lòng thanh toán khi đến sân. Mã booking: #' . $bookingId);
+                    }
+
                     redirect('index.php?page=booking-detail&id=' . $bookingId);
                 } else {
                     setFlashMessage('warning', 'Đặt sân thành công nhưng chưa ghi nhận thanh toán!');
@@ -201,6 +222,7 @@ class BookingController
             }
         }
     }
+
 
     /**
      * Helper: Get payment method ID
