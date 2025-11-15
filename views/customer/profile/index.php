@@ -797,102 +797,102 @@
 
 <script>
     // Toggle Change Password Section
-    document.getElementById('toggleChangePassword').addEventListener('click',
-            document.getElementById('toggleChangePassword').addEventListener('click', function() {
-                const container = document.getElementById('changePasswordContainer');
-                const icon = this.querySelector('i');
+    document.getElementById('toggleChangePassword').addEventListener('click', function() {
+        const container = document.getElementById('changePasswordContainer');
+        const icon = this.querySelector('i');
 
-                if (container.style.display === 'none') {
-                    container.style.display = 'block';
-                    icon.classList.remove('fa-chevron-down');
-                    icon.classList.add('fa-chevron-up');
-                    this.classList.add('active');
-                } else {
-                    container.style.display = 'none';
-                    icon.classList.remove('fa-chevron-up');
-                    icon.classList.add('fa-chevron-down');
-                    this.classList.remove('active');
-                }
-            });
+        if (container.style.display === 'none') {
+            container.style.display = 'block';
+            icon.classList.remove('fa-chevron-down');
+            icon.classList.add('fa-chevron-up');
+            this.classList.add('active');
+        } else {
+            container.style.display = 'none';
+            icon.classList.remove('fa-chevron-up');
+            icon.classList.add('fa-chevron-down');
+            this.classList.remove('active');
+        }
+    });
 
-            // Password Strength Indicator
-            document.getElementById('newPassword').addEventListener('input', function() {
-                const password = this.value;
-                const strengthBar = document.getElementById('passwordStrength');
+    // Password Strength Indicator
+    document.getElementById('newPassword').addEventListener('input', function() {
+        const password = this.value;
+        const strengthBar = document.getElementById('passwordStrength');
 
-                if (password.length === 0) {
-                    strengthBar.className = 'password-strength';
-                    return;
-                }
+        if (password.length === 0) {
+            strengthBar.className = 'password-strength';
+            return;
+        }
 
-                let strength = 0;
+        let strength = 0;
 
-                // Check password length
-                if (password.length >= 6) strength++;
-                if (password.length >= 10) strength++;
+        // Check password length
+        if (password.length >= 6) strength++;
+        if (password.length >= 10) strength++;
 
-                // Check for numbers
-                if (/\d/.test(password)) strength++;
+        // Check for numbers
+        if (/\d/.test(password)) strength++;
 
-                // Check for special characters
-                if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) strength++;
+        // Check for special characters
+        if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) strength++;
 
-                // Check for uppercase and lowercase
-                if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength++;
+        // Check for uppercase and lowercase
+        if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength++;
 
-                if (strength <= 2) {
-                    strengthBar.className = 'password-strength weak';
-                } else if (strength <= 4) {
-                    strengthBar.className = 'password-strength medium';
-                } else {
-                    strengthBar.className = 'password-strength strong';
-                }
-            });
+        if (strength <= 2) {
+            strengthBar.className = 'password-strength weak';
+        } else if (strength <= 4) {
+            strengthBar.className = 'password-strength medium';
+        } else {
+            strengthBar.className = 'password-strength strong';
+        }
+    });
 
-            // Password Validation
-            document.getElementById('changePasswordForm').addEventListener('submit', function(e) {
-                const newPassword = document.getElementById('newPassword').value;
-                const confirmPassword = document.getElementById('confirmPassword').value;
-                const errorDiv = document.getElementById('passwordError');
-                const confirmInput = document.getElementById('confirmPassword');
+    // Password Validation
+    document.getElementById('changePasswordForm').addEventListener('submit', function(e) {
+        const newPassword = document.getElementById('newPassword').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+        const errorDiv = document.getElementById('passwordError');
+        const confirmInput = document.getElementById('confirmPassword');
 
-                if (newPassword !== confirmPassword) {
-                    e.preventDefault();
-                    errorDiv.style.display = 'block';
-                    confirmInput.classList.add('is-invalid');
-                    confirmInput.style.borderColor = '#f5576c';
+        if (newPassword !== confirmPassword) {
+            e.preventDefault();
+            errorDiv.style.display = 'block';
+            confirmInput.classList.add('is-invalid');
+            confirmInput.style.borderColor = '#f5576c';
 
-                    // Shake animation
-                    confirmInput.style.animation = 'shake 0.5s';
-                    setTimeout(() => {
-                        confirmInput.style.animation = '';
-                    }, 500);
-                } else {
-                    errorDiv.style.display = 'none';
-                    confirmInput.classList.remove('is-invalid');
-                    confirmInput.style.borderColor = '';
-                }
-            });
+            // Shake animation
+            confirmInput.style.animation = 'shake 0.5s';
+            setTimeout(() => {
+                confirmInput.style.animation = '';
+            }, 500);
+        } else {
+            errorDiv.style.display = 'none';
+            confirmInput.classList.remove('is-invalid');
+            confirmInput.style.borderColor = '';
+        }
+    });
 
-            // Real-time password match check
-            document.getElementById('confirmPassword').addEventListener('input', function() {
-                const newPassword = document.getElementById('newPassword').value;
-                const confirmPassword = this.value;
-                const errorDiv = document.getElementById('passwordError');
+    // Real-time password match check
+    document.getElementById('confirmPassword').addEventListener('input', function() {
+        const newPassword = document.getElementById('newPassword').value;
+        const confirmPassword = this.value;
+        const errorDiv = document.getElementById('passwordError');
 
-                if (confirmPassword.length > 0) {
-                    if (newPassword !== confirmPassword) {
-                        errorDiv.style.display = 'block';
-                        this.style.borderColor = '#f5576c';
-                    } else {
-                        errorDiv.style.display = 'none';
-                        this.style.borderColor = '#43e97b';
-                    }
-                }
-            });
+        if (confirmPassword.length > 0) {
+            if (newPassword !== confirmPassword) {
+                errorDiv.style.display = 'block';
+                this.style.borderColor = '#f5576c';
+            } else {
+                errorDiv.style.display = 'none';
+                this.style.borderColor = '#43e97b';
+            }
+        }
+    });
 
-            // Add shake animation
-            const style = document.createElement('style'); style.textContent = `
+    // Add shake animation
+    const style = document.createElement('style');
+    style.textContent = `
     @keyframes shake {
         0%, 100% { transform: translateX(0); }
         10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
@@ -902,202 +902,206 @@
     .is-invalid {
         border-color: #f5576c !important;
     }
-`; document.head.appendChild(style);
+`;
+    document.head.appendChild(style);
 
-            // Form submission animation
-            document.querySelectorAll('form').forEach(form => {
-                form.addEventListener('submit', function(e) {
-                    const submitBtn = this.querySelector('button[type="submit"]');
-                    if (submitBtn && !this.querySelector('.is-invalid')) {
-                        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang xử lý...';
-                        submitBtn.disabled = true;
-                    }
-                });
+    // Form submission animation
+    document.querySelectorAll('form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            const submitBtn = this.querySelector('button[type="submit"]');
+            if (submitBtn && !this.querySelector('.is-invalid')) {
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang xử lý...';
+                submitBtn.disabled = true;
+            }
+        });
+    });
+
+    // Smooth scroll to error messages
+    window.addEventListener('load', function() {
+        const alert = document.querySelector('.alert');
+        if (alert) {
+            alert.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
             });
 
-            // Smooth scroll to error messages
-            window.addEventListener('load', function() {
-                const alert = document.querySelector('.alert');
-                if (alert) {
-                    alert.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'center'
-                    });
+            // Add entrance animation
+            alert.style.animation = 'slideDown 0.6s ease';
+        }
+    });
 
-                    // Add entrance animation
-                    alert.style.animation = 'slideDown 0.6s ease';
-                }
-            });
+    // Auto-hide success messages
+    setTimeout(function() {
+        const successAlert = document.querySelector('.alert-success');
+        if (successAlert) {
+            successAlert.style.transition = 'all 0.5s ease';
+            successAlert.style.opacity = '0';
+            successAlert.style.transform = 'translateY(-20px)';
 
-            // Auto-hide success messages
-            setTimeout(function() {
-                const successAlert = document.querySelector('.alert-success');
-                if (successAlert) {
-                    successAlert.style.transition = 'all 0.5s ease';
-                    successAlert.style.opacity = '0';
-                    successAlert.style.transform = 'translateY(-20px)';
+            setTimeout(() => {
+                successAlert.remove();
+            }, 500);
+        }
+    }, 5000);
 
-                    setTimeout(() => {
-                        successAlert.remove();
-                    }, 500);
-                }
-            }, 5000);
+    // Add hover effect to stat items
+    document.querySelectorAll('.stat-item').forEach(item => {
+        item.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateX(10px) scale(1.02)';
+        });
 
-            // Add hover effect to stat items
-            document.querySelectorAll('.stat-item').forEach(item => {
-                item.addEventListener('mouseenter', function() {
-                    this.style.transform = 'translateX(10px) scale(1.02)';
-                });
+        item.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateX(0) scale(1)';
+        });
+    });
 
-                item.addEventListener('mouseleave', function() {
-                    this.style.transform = 'translateX(0) scale(1)';
-                });
-            });
+    // Add click effect to buttons
+    document.querySelectorAll('.btn-gradient').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            const ripple = document.createElement('span');
+            const rect = this.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height);
+            const x = e.clientX - rect.left - size / 2;
+            const y = e.clientY - rect.top - size / 2;
 
-            // Add click effect to buttons
-            document.querySelectorAll('.btn-gradient').forEach(btn => {
-                btn.addEventListener('click', function(e) {
-                    const ripple = document.createElement('span');
-                    const rect = this.getBoundingClientRect();
-                    const size = Math.max(rect.width, rect.height);
-                    const x = e.clientX - rect.left - size / 2;
-                    const y = e.clientY - rect.top - size / 2;
+            ripple.style.width = ripple.style.height = size + 'px';
+            ripple.style.left = x + 'px';
+            ripple.style.top = y + 'px';
+            ripple.style.position = 'absolute';
+            ripple.style.borderRadius = '50%';
+            ripple.style.background = 'rgba(255, 255, 255, 0.6)';
+            ripple.style.transform = 'scale(0)';
+            ripple.style.animation = 'ripple 0.6s ease-out';
+            ripple.style.pointerEvents = 'none';
 
-                    ripple.style.width = ripple.style.height = size + 'px';
-                    ripple.style.left = x + 'px';
-                    ripple.style.top = y + 'px';
-                    ripple.style.position = 'absolute';
-                    ripple.style.borderRadius = '50%';
-                    ripple.style.background = 'rgba(255, 255, 255, 0.6)';
-                    ripple.style.transform = 'scale(0)';
-                    ripple.style.animation = 'ripple 0.6s ease-out';
-                    ripple.style.pointerEvents = 'none';
+            this.appendChild(ripple);
 
-                    this.appendChild(ripple);
+            setTimeout(() => {
+                ripple.remove();
+            }, 600);
+        });
+    });
 
-                    setTimeout(() => {
-                        ripple.remove();
-                    }, 600);
-                });
-            });
-
-            // Add ripple animation
-            const rippleStyle = document.createElement('style'); rippleStyle.textContent = `
+    // Add ripple animation
+    const rippleStyle = document.createElement('style');
+    rippleStyle.textContent = `
     @keyframes ripple {
         to {
             transform: scale(4);
             opacity: 0;
         }
     }
-`; document.head.appendChild(rippleStyle);
+`;
+    document.head.appendChild(rippleStyle);
 
-            // Animate activity items on scroll
-            const observerOptions = {
-                threshold: 0.1,
-                rootMargin: '0px 0px -50px 0px'
-            };
+    // Animate activity items on scroll
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
 
-            const observer = new IntersectionObserver(function(entries) {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        entry.target.style.animation = 'fadeInUp 0.6s ease forwards';
-                        observer.unobserve(entry.target);
-                    }
-                });
-            }, observerOptions);
-
-            document.querySelectorAll('.activity-item').forEach(item => {
-                item.style.opacity = '0';
-                observer.observe(item);
-            });
-
-            // Add loading state for profile update
-            document.querySelector('form[action*="user-profile-update"]')?.addEventListener('submit', function() {
-                const btn = this.querySelector('button[type="submit"]');
-                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang cập nhật...';
-                btn.disabled = true;
-            });
-
-            // Phone number formatting
-            document.querySelector('input[name="phone"]')?.addEventListener('input', function(e) {
-                let value = e.target.value.replace(/\D/g, '');
-                if (value.length > 10) {
-                    value = value.slice(0, 10);
-                }
-                e.target.value = value;
-            });
-
-            // Prevent form resubmission on page refresh
-            if (window.history.replaceState) {
-                window.history.replaceState(null, null, window.location.href);
+    const observer = new IntersectionObserver(function(entries) {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.animation = 'fadeInUp 0.6s ease forwards';
+                observer.unobserve(entry.target);
             }
+        });
+    }, observerOptions);
 
-            // Add tooltip for readonly fields
-            document.querySelectorAll('input[readonly]').forEach(input => {
-                input.title = 'Trường này không thể chỉnh sửa';
-                input.style.cursor = 'not-allowed';
-            });
+    document.querySelectorAll('.activity-item').forEach(item => {
+        item.style.opacity = '0';
+        observer.observe(item);
+    });
 
-            // Keyboard shortcuts
-            document.addEventListener('keydown', function(e) {
-                // Ctrl/Cmd + S to save profile
-                if ((e.ctrlKey || e.metaKey) && e.key === 's') {
-                    e.preventDefault();
-                    const profileForm = document.querySelector('form[action*="user-profile-update"]');
-                    if (profileForm) {
-                        profileForm.submit();
-                    }
-                }
+    // Add loading state for profile update
+    document.querySelector('form[action*="user-profile-update"]')?.addEventListener('submit', function() {
+        const btn = this.querySelector('button[type="submit"]');
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang cập nhật...';
+        btn.disabled = true;
+    });
 
-                // Escape to close password change section
-                if (e.key === 'Escape') {
-                    const container = document.getElementById('changePasswordContainer');
-                    if (container.style.display !== 'none') {
-                        document.getElementById('toggleChangePassword').click();
-                    }
-                }
-            });
+    // Phone number formatting
+    document.querySelector('input[name="phone"]')?.addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\D/g, '');
+        if (value.length > 10) {
+            value = value.slice(0, 10);
+        }
+        e.target.value = value;
+    });
 
-            // Add focus styles
-            document.querySelectorAll('.form-control-custom').forEach(input => {
-                input.addEventListener('focus', function() {
-                    this.parentElement.style.transform = 'scale(1.02)';
-                    this.parentElement.style.transition = 'transform 0.3s ease';
-                });
+    // Prevent form resubmission on page refresh
+    if (window.history.replaceState) {
+        window.history.replaceState(null, null, window.location.href);
+    }
 
-                input.addEventListener('blur', function() {
-                    this.parentElement.style.transform = 'scale(1)';
-                });
-            });
+    // Add tooltip for readonly fields
+    document.querySelectorAll('input[readonly]').forEach(input => {
+        input.title = 'Trường này không thể chỉnh sửa';
+        input.style.cursor = 'not-allowed';
+    });
 
-            // Validate email format
-            document.querySelector('input[name="email"]')?.addEventListener('blur', function() {
-                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                if (this.value && !emailRegex.test(this.value)) {
-                    this.style.borderColor = '#f5576c';
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        // Ctrl/Cmd + S to save profile
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+            e.preventDefault();
+            const profileForm = document.querySelector('form[action*="user-profile-update"]');
+            if (profileForm) {
+                profileForm.submit();
+            }
+        }
 
-                    let errorMsg = this.parentElement.querySelector('.email-error');
-                    if (!errorMsg) {
-                        errorMsg = document.createElement('small');
-                        errorMsg.className = 'email-error text-danger d-block mt-1';
-                        errorMsg.innerHTML = '<i class="fas fa-exclamation-circle me-1"></i>Email không hợp lệ';
-                        this.parentElement.appendChild(errorMsg);
-                    }
-                } else {
-                    this.style.borderColor = '';
-                    const errorMsg = this.parentElement.querySelector('.email-error');
-                    if (errorMsg) errorMsg.remove();
-                }
-            });
+        // Escape to close password change section
+        if (e.key === 'Escape') {
+            const container = document.getElementById('changePasswordContainer');
+            if (container.style.display !== 'none') {
+                document.getElementById('toggleChangePassword').click();
+            }
+        }
+    });
 
-            // Console welcome message
-            console.log('%c🎉 Welcome to Your Profile! 🎉', 'color: #667eea; font-size: 20px; font-weight: bold;'); console.log('%cManage your account settings and view your activity here.', 'color: #764ba2; font-size: 14px;');
+    // Add focus styles
+    document.querySelectorAll('.form-control-custom').forEach(input => {
+        input.addEventListener('focus', function() {
+            this.parentElement.style.transform = 'scale(1.02)';
+            this.parentElement.style.transition = 'transform 0.3s ease';
+        });
 
-            // Performance monitoring
-            window.addEventListener('load', function() {
-                const loadTime = window.performance.timing.domContentLoadedEventEnd - window.performance.timing.navigationStart;
-                console.log(`%cPage loaded in ${loadTime}ms`, 'color: #43e97b; font-weight: bold;');
-            });
+        input.addEventListener('blur', function() {
+            this.parentElement.style.transform = 'scale(1)';
+        });
+    });
+
+    // Validate email format
+    document.querySelector('input[name="email"]')?.addEventListener('blur', function() {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (this.value && !emailRegex.test(this.value)) {
+            this.style.borderColor = '#f5576c';
+
+            let errorMsg = this.parentElement.querySelector('.email-error');
+            if (!errorMsg) {
+                errorMsg = document.createElement('small');
+                errorMsg.className = 'email-error text-danger d-block mt-1';
+                errorMsg.innerHTML = '<i class="fas fa-exclamation-circle me-1"></i>Email không hợp lệ';
+                this.parentElement.appendChild(errorMsg);
+            }
+        } else {
+            this.style.borderColor = '';
+            const errorMsg = this.parentElement.querySelector('.email-error');
+            if (errorMsg) errorMsg.remove();
+        }
+    });
+
+    // Console welcome message
+    console.log('%c🎉 Welcome to Your Profile! 🎉', 'color: #667eea; font-size: 20px; font-weight: bold;');
+    console.log('%cManage your account settings and view your activity here.', 'color: #764ba2; font-size: 14px;');
+
+    // Performance monitoring
+    window.addEventListener('load', function() {
+        const loadTime = window.performance.timing.domContentLoadedEventEnd - window.performance.timing.navigationStart;
+        console.log(`%cPage loaded in ${loadTime}ms`, 'color: #43e97b; font-weight: bold;');
+    });
 </script>
 
 <?php include 'views/layouts/customer_footer.php'; ?>
