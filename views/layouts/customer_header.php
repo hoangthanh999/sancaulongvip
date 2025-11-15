@@ -1487,15 +1487,37 @@
       }
     });
 
-    // Active link highlight
-    const currentPage = window.location.search;
-    document.querySelectorAll('.nav-link').forEach(link => {
-      const href = link.getAttribute('href');
-      if (href && href.includes(currentPage) && currentPage !== '') {
-        link.classList.add('active');
-      } else if (currentPage === '' && href === 'index.php?page=customer-dashboard') {
-        link.classList.add('active');
-      }
+
+    // Active link highlight - FIXED VERSION
+    document.addEventListener('DOMContentLoaded', function() {
+      const currentPage = window.location.search;
+      const currentPath = window.location.pathname + window.location.search;
+
+      // XÓA TẤT CẢ ACTIVE TRƯỚC
+      document.querySelectorAll('.nav-link').forEach(link => {
+        link.classList.remove('active');
+      });
+
+      // THÊM ACTIVE CHO LINK HIỆN TẠI
+      document.querySelectorAll('.nav-link').forEach(link => {
+        const href = link.getAttribute('href');
+
+        if (!href) return;
+
+        // Lấy phần query string từ href
+        const linkPage = href.includes('?') ? href.split('?')[1] : '';
+        const currentQuery = currentPage.substring(1); // Bỏ dấu ? ở đầu
+
+        // So sánh chính xác
+        if (linkPage === currentQuery) {
+          link.classList.add('active');
+        }
+
+        // Trường hợp đặc biệt: Trang chủ
+        if (currentPage === '' && href.includes('customer-dashboard')) {
+          link.classList.add('active');
+        }
+      });
     });
 
     // Initialize dropdowns
