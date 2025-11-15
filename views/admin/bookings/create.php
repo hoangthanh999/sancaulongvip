@@ -736,21 +736,19 @@
         if (!courtId) {
             courtPricing = [];
             document.getElementById('priceInfo').textContent = 'Vui lòng chọn sân để xem giá';
-            document.getElementById('priceBreakdown').classList.remove('active');
-            resetPriceDisplay(); // ✅ Reset UI
+            resetPriceDisplay();
             return;
         }
 
         if (!date) {
             document.getElementById('priceInfo').textContent = 'Vui lòng chọn ngày để xem giá';
-            resetPriceDisplay(); // ✅ Reset UI
+            resetPriceDisplay();
             return;
         }
 
         document.getElementById('priceInfo').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang tải giá...';
 
         const url = `index.php?page=admin-bookings-get-pricing&court_id=${courtId}&date=${date}`;
-        console.log('🔍 Fetching pricing from:', url);
 
         fetch(url, {
                 method: 'GET',
@@ -759,25 +757,8 @@
                     'X-Requested-With': 'XMLHttpRequest'
                 }
             })
-            .then(response => {
-                console.log('📡 Response status:', response.status);
-                const contentType = response.headers.get('content-type');
-
-                if (!contentType || !contentType.includes('application/json')) {
-                    return response.text().then(text => {
-                        console.error('❌ Response is not JSON:', text.substring(0, 500));
-                        throw new Error(`Server trả về ${contentType} thay vì JSON`);
-                    });
-                }
-
-                return response.text();
-            })
-            .then(text => {
-                console.log('📄 Raw response:', text.substring(0, 500));
-
-                const data = JSON.parse(text);
-                console.log('✅ Parsed JSON:', data);
-
+            .then(response => response.json())
+            .then(data => {
                 if (data.success && data.pricing && data.pricing.length > 0) {
                     courtPricing = data.pricing.map(p => ({
                         time_start: p.time_start,
@@ -787,35 +768,36 @@
 
                     console.log('💰 Court pricing loaded:', courtPricing);
 
-                    // ✅ Hiển thị bảng giá
+                    // Hiển thị bảng giá
                     const priceText = courtPricing.map(p =>
                         `<span class="badge bg-success me-2">${parseInt(p.price_per_hour).toLocaleString('vi-VN')}đ/giờ (${p.time_start.substring(0,5)}-${p.time_end.substring(0,5)})</span>`
                     ).join('');
 
                     document.getElementById('priceInfo').innerHTML = priceText;
 
-                    // ✅ TỰ ĐỘNG TÍNH GIÁ SAU KHI LOAD XONG
+                    // ✅ QUAN TRỌNG: Tự động tính giá sau khi load xong
                     console.log('🔄 Auto-calculating price after loading pricing...');
-                    calculatePrice();
+                    setTimeout(() => {
+                        calculatePrice(); // ✅ GỌI NGAY SAU KHI LOAD XONG
+                    }, 100);
                 } else {
                     throw new Error(data.message || 'Không tìm thấy giá cho sân này');
                 }
             })
             .catch(error => {
                 console.error('❌ Fetch error:', error);
-
                 Swal.fire({
                     icon: 'error',
                     title: 'Lỗi tải giá sân!',
-                    html: `<p>${error.message}</p><small>Kiểm tra Console (F12) để xem chi tiết</small>`,
+                    text: error.message,
                     confirmButtonColor: '#4f46e5'
                 });
-
                 courtPricing = [];
                 document.getElementById('priceInfo').innerHTML = '<span class="text-danger">❌ Lỗi tải giá</span>';
                 resetPriceDisplay();
             });
     }
+
 
     // ✅ Hàm reset UI giá
     function resetPriceDisplay() {
@@ -836,38 +818,67 @@
     // ✅ Trigger khi thay đổi ngày
     document.getElementById('dateInput').addEventListener('change', loadPricing);
 
+    // ✅ Trigger calculate khi thay đổi thời gian
+    document.getElementById('timeStart').addEventListener('change', function() {
+        console.log('⏰ Time start changed:', this.value);
+        calculatePrice();
+    });
+
+    document.getElementById('timeEnd').addEventListener('change', function() {
+        console.log('⏰ Time end changed:', this.value);
+        calculatePrice();
+    });
+
 
     // ✅ Calculate price với logic động theo database
     // ✅ Calculate price với logic động theo database
     function calculatePrice() {
         console.log('🧮 calculatePrice() called');
+
         const startVal = document.getElementById('timeStart').value;
         const endVal = document.getElementById('timeEnd').value;
-        const hoursEl = document.getElementById('hours');
-        const totalInput = document.getElementById('totalAmountInput');
-        const depositInput = document.getElementById('depositAmountInput');
-        const totalDisplay = document.getElementById('totalDisplay');
-        const depositDisplay = document.getElementById('depositDisplay');
-        const totalPaymentDisplay = document.getElementById('totalPaymentDisplay');
-        const amountToPayInput = document.getElementById('amountToPayInput');
-        const priceBreakdown = document.getElementById('priceBreakdown');
-        const priceBreakdownContent = document.getElementById('priceBreakdownContent');
 
-        // ✅ Reset nếu thiếu dữ liệu (KHÔNG HIỆN ALERT)
-        if (!startVal || !endVal || courtPricing.length === 0) {
-            console.warn('⚠️ Missing data:', {
-                startVal,
-                endVal,
-                pricingLength: courtPricing.length
-            });
+        // ✅ Kiểm tra từng điều kiện và thông báo cụ thể
+        if (courtPricing.length === 0) {
+            console.warn('⚠️ No pricing data loaded yet');
+            resetPriceDisplay();
+            return; // ❌ KHÔNG hiện alert vì có thể chưa chọn sân
+        }
+
+        if (!startVal) {
+            console.warn('⚠️ Start time not selected');
+            resetPriceDisplay();
+            return;
+        }
+
+        if (!endVal) {
+            console.warn('⚠️ End time not selected');
             resetPriceDisplay();
             return;
         }
 
         // Chuẩn hóa thời gian
-        const normalizeTime = (time) => time.split(':').length === 2 ? `${time}:00` : time;
+        const normalizeTime = (time) => {
+            if (!time) return null;
+            const parts = time.split(':');
+            if (parts.length === 2) return `${time}:00`;
+            if (parts.length === 3) return time;
+            return null;
+        };
+
         const startTime = normalizeTime(startVal);
         const endTime = normalizeTime(endVal);
+
+        if (!startTime || !endTime) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Lỗi định dạng thời gian!',
+                text: 'Thời gian không hợp lệ',
+                confirmButtonColor: '#4f46e5'
+            });
+            resetPriceDisplay();
+            return;
+        }
 
         const start = new Date(`2000-01-01T${startTime}`);
         const end = new Date(`2000-01-01T${endTime}`);
@@ -887,7 +898,7 @@
 
         // Tính tổng giờ
         const totalHours = (end - start) / (1000 * 60 * 60);
-        hoursEl.textContent = totalHours.toFixed(2);
+        document.getElementById('hours').textContent = totalHours.toFixed(2);
 
         // Tính tiền
         let total = 0;
@@ -896,6 +907,9 @@
         courtPricing.forEach(range => {
             const timeStart = normalizeTime(range.time_start);
             const timeEnd = normalizeTime(range.time_end);
+
+            if (!timeStart || !timeEnd) return;
+
             const rangeStart = new Date(`2000-01-01T${timeStart}`);
             const rangeEnd = new Date(`2000-01-01T${timeEnd}`);
 
@@ -909,20 +923,20 @@
 
                 breakdownHTML += `
                 <div class="price-breakdown-item">
-                  <span class="price-breakdown-time">
-                    ${overlapStart.toTimeString().substring(0,5)} - ${overlapEnd.toTimeString().substring(0,5)}
-                  </span>
-                  <span class="price-breakdown-calc">
-                    ${overlapHours.toFixed(2)}h × ${parseInt(range.price_per_hour).toLocaleString('vi-VN')}đ = 
-                    <strong>${Math.round(rangeCost).toLocaleString('vi-VN')}đ</strong>
-                  </span>
+                    <span class="price-breakdown-time">
+                        ${overlapStart.toTimeString().substring(0,5)} - ${overlapEnd.toTimeString().substring(0,5)}
+                    </span>
+                    <span class="price-breakdown-calc">
+                        ${overlapHours.toFixed(2)}h × ${parseInt(range.price_per_hour).toLocaleString('vi-VN')}đ = 
+                        <strong>${Math.round(rangeCost).toLocaleString('vi-VN')}đ</strong>
+                    </span>
                 </div>
             `;
             }
         });
 
         // Kiểm tra nếu không có khung giờ khớp
-        if (!breakdownHTML) {
+        if (!breakdownHTML || total === 0) {
             Swal.fire({
                 icon: 'warning',
                 title: 'Không tính được giá!',
@@ -934,37 +948,26 @@
         }
 
         // Hiển thị breakdown
-        priceBreakdownContent.innerHTML = breakdownHTML;
-        priceBreakdown.classList.add('active');
+        document.getElementById('priceBreakdownContent').innerHTML = breakdownHTML;
+        document.getElementById('priceBreakdown').classList.add('active');
 
         // Tính tiền cọc (20%)
-        totalAmount = Math.round(total);
-        depositAmount = Math.round(total * 0.2);
+        const totalAmount = Math.round(total);
+        const depositAmount = Math.round(total * 0.2);
 
         // Cập nhật UI
-        totalInput.value = totalAmount;
-        depositInput.value = depositAmount;
-        amountToPayInput.value = depositAmount;
-        totalDisplay.textContent = totalAmount.toLocaleString('vi-VN') + 'đ';
-        depositDisplay.textContent = depositAmount.toLocaleString('vi-VN') + 'đ';
-        totalPaymentDisplay.textContent = depositAmount.toLocaleString('vi-VN') + 'đ';
+        document.getElementById('totalAmountInput').value = totalAmount;
+        document.getElementById('depositAmountInput').value = depositAmount;
+        document.getElementById('amountToPayInput').value = depositAmount;
+        document.getElementById('totalDisplay').textContent = totalAmount.toLocaleString('vi-VN') + 'đ';
+        document.getElementById('depositDisplay').textContent = depositAmount.toLocaleString('vi-VN') + 'đ';
+        document.getElementById('totalPaymentDisplay').textContent = depositAmount.toLocaleString('vi-VN') + 'đ';
 
         console.log('✅ Price calculated:', {
             totalAmount,
             depositAmount
         });
     }
-
-    // ✅ Trigger calculate khi thay đổi thời gian
-    document.getElementById('timeStart').addEventListener('change', function() {
-        console.log('⏰ Time start changed:', this.value);
-        calculatePrice();
-    });
-
-    document.getElementById('timeEnd').addEventListener('change', function() {
-        console.log('⏰ Time end changed:', this.value);
-        calculatePrice();
-    });
 
 
     // ✅ Hàm reset UI giá
