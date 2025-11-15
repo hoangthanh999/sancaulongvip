@@ -11,9 +11,17 @@
     }
 
     @keyframes gradientShift {
-        0% { background-position: 0% 50%; }
-        50% { background-position: 100% 50%; }
-        100% { background-position: 0% 50%; }
+        0% {
+            background-position: 0% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+
+        100% {
+            background-position: 0% 50%;
+        }
     }
 
     /* Glass Header */
@@ -33,6 +41,7 @@
             opacity: 0;
             transform: translateY(-30px);
         }
+
         to {
             opacity: 1;
             transform: translateY(0);
@@ -69,7 +78,7 @@
         left: -100%;
         width: 100%;
         height: 100%;
-        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
         transition: left 0.5s;
     }
 
@@ -167,6 +176,7 @@
             opacity: 0;
             transform: translateY(30px);
         }
+
         to {
             opacity: 1;
             transform: translateY(0);
@@ -213,13 +223,18 @@
         right: -50%;
         width: 200%;
         height: 200%;
-        background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 70%);
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.2) 0%, transparent 70%);
         animation: rotate 10s linear infinite;
     }
 
     @keyframes rotate {
-        from { transform: rotate(0deg); }
-        to { transform: rotate(360deg); }
+        from {
+            transform: rotate(0deg);
+        }
+
+        to {
+            transform: rotate(360deg);
+        }
     }
 
     .date-badge h3 {
@@ -285,10 +300,13 @@
     }
 
     @keyframes pulse {
-        0%, 100% {
+
+        0%,
+        100% {
             transform: scale(1);
             opacity: 1;
         }
+
         50% {
             transform: scale(1.05);
             opacity: 0.9;
@@ -390,8 +408,13 @@
     }
 
     @keyframes fadeIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
     }
 
     .empty-state i {
@@ -405,8 +428,15 @@
     }
 
     @keyframes float {
-        0%, 100% { transform: translateY(0px); }
-        50% { transform: translateY(-20px); }
+
+        0%,
+        100% {
+            transform: translateY(0px);
+        }
+
+        50% {
+            transform: translateY(-20px);
+        }
     }
 
     .empty-state h5 {
@@ -443,7 +473,7 @@
 
     /* Responsive */
     @media (max-width: 768px) {
-        .booking-card .row > div {
+        .booking-card .row>div {
             margin-bottom: 15px;
         }
 
@@ -478,7 +508,9 @@
     }
 
     @keyframes spin {
-        to { transform: rotate(360deg); }
+        to {
+            transform: rotate(360deg);
+        }
     }
 
     /* Tooltip Enhancement */
@@ -522,15 +554,15 @@
         <!-- Filter Tabs -->
         <ul class="nav nav-tabs mb-4" id="bookingTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="all-tab" data-bs-toggle="tab" 
-                        data-bs-target="#all" type="button" role="tab">
+                <button class="nav-link active" id="all-tab" data-bs-toggle="tab"
+                    data-bs-target="#all" type="button" role="tab">
                     <i class="fas fa-list me-2"></i>Tất cả
                     <span class="badge bg-secondary ms-2"><?= count($bookings) ?></span>
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="pending-tab" data-bs-toggle="tab" 
-                        data-bs-target="#pending" type="button" role="tab">
+                <button class="nav-link" id="pending-tab" data-bs-toggle="tab"
+                    data-bs-target="#pending" type="button" role="tab">
                     <i class="fas fa-clock me-2"></i>Chờ xác nhận
                     <span class="badge bg-warning ms-2">
                         <?= count(array_filter($bookings, fn($b) => $b['status'] === 'PENDING')) ?>
@@ -538,8 +570,8 @@
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="confirmed-tab" data-bs-toggle="tab" 
-                        data-bs-target="#confirmed" type="button" role="tab">
+                <button class="nav-link" id="confirmed-tab" data-bs-toggle="tab"
+                    data-bs-target="#confirmed" type="button" role="tab">
                     <i class="fas fa-check-circle me-2"></i>Đã xác nhận
                     <span class="badge bg-info ms-2">
                         <?= count(array_filter($bookings, fn($b) => $b['status'] === 'CONFIRMED')) ?>
@@ -547,8 +579,8 @@
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="completed-tab" data-bs-toggle="tab" 
-                        data-bs-target="#completed" type="button" role="tab">
+                <button class="nav-link" id="completed-tab" data-bs-toggle="tab"
+                    data-bs-target="#completed" type="button" role="tab">
                     <i class="fas fa-check-double me-2"></i>Hoàn thành
                     <span class="badge bg-success ms-2">
                         <?= count(array_filter($bookings, fn($b) => $b['status'] === 'COMPLETED')) ?>
@@ -556,8 +588,8 @@
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="cancelled-tab" data-bs-toggle="tab" 
-                        data-bs-target="#cancelled" type="button" role="tab">
+                <button class="nav-link" id="cancelled-tab" data-bs-toggle="tab"
+                    data-bs-target="#cancelled" type="button" role="tab">
                     <i class="fas fa-times-circle me-2"></i>Đã hủy
                     <span class="badge bg-danger ms-2">
                         <?= count(array_filter($bookings, fn($b) => $b['status'] === 'CANCELLED')) ?>
@@ -575,7 +607,7 @@
 
             <!-- Pending -->
             <div class="tab-pane fade" id="pending" role="tabpanel">
-                <?php 
+                <?php
                 $pendingBookings = array_filter($bookings, fn($b) => $b['status'] === 'PENDING');
                 renderBookingList($pendingBookings);
                 ?>
@@ -583,7 +615,7 @@
 
             <!-- Confirmed -->
             <div class="tab-pane fade" id="confirmed" role="tabpanel">
-                <?php 
+                <?php
                 $confirmedBookings = array_filter($bookings, fn($b) => $b['status'] === 'CONFIRMED');
                 renderBookingList($confirmedBookings);
                 ?>
@@ -591,7 +623,7 @@
 
             <!-- Completed -->
             <div class="tab-pane fade" id="completed" role="tabpanel">
-                <?php 
+                <?php
                 $completedBookings = array_filter($bookings, fn($b) => $b['status'] === 'COMPLETED');
                 renderBookingList($completedBookings);
                 ?>
@@ -599,7 +631,7 @@
 
             <!-- Cancelled -->
             <div class="tab-pane fade" id="cancelled" role="tabpanel">
-                <?php 
+                <?php
                 $cancelledBookings = array_filter($bookings, fn($b) => $b['status'] === 'CANCELLED');
                 renderBookingList($cancelledBookings);
                 ?>
@@ -609,7 +641,8 @@
 </div>
 
 <?php
-function renderBookingList($bookings) {
+function renderBookingList($bookings)
+{
     if (empty($bookings)):
 ?>
         <div class="empty-state">
@@ -620,22 +653,24 @@ function renderBookingList($bookings) {
                 <i class="fas fa-plus me-2"></i>Đặt sân ngay
             </a>
         </div>
-<?php
+        <?php
     else:
         foreach ($bookings as $index => $booking):
             $statusClass = [
                 'PENDING' => 'status-pending',
                 'CONFIRMED' => 'status-confirmed',
                 'COMPLETED' => 'status-completed',
-                'CANCELLED' => 'status-cancelled'
+                'CANCELLED' => 'status-cancelled',
+                'NO_SHOW'    => 'status-no-show'
             ];
             $statusText = [
                 'PENDING' => 'Chờ xác nhận',
                 'CONFIRMED' => 'Đã xác nhận',
                 'COMPLETED' => 'Hoàn thành',
-                'CANCELLED' => 'Đã hủy'
+                'CANCELLED' => 'Đã hủy',
+                'NO_SHOW'    => 'Không đến'
             ];
-?>
+        ?>
             <div class="booking-card card" style="animation-delay: <?= $index * 0.1 ?>s">
                 <div class="card-body p-4">
                     <div class="row align-items-center">
@@ -657,7 +692,7 @@ function renderBookingList($bookings) {
                                 <p>
                                     <i class="far fa-clock"></i>
                                     <span>
-                                        <?= date('H:i', strtotime($booking['time_start'])) ?> - 
+                                        <?= date('H:i', strtotime($booking['time_start'])) ?> -
                                         <?= date('H:i', strtotime($booking['time_end'])) ?>
                                     </span>
                                 </p>
@@ -687,16 +722,16 @@ function renderBookingList($bookings) {
                         <!-- Actions -->
                         <div class="col-lg-3 col-md-12">
                             <div class="action-buttons d-grid gap-2">
-                                <a href="index.php?page=booking-detail&id=<?= $booking['id'] ?>" 
-                                   class="btn btn-outline-primary"
-                                   role="button">
+                                <a href="index.php?page=booking-detail&id=<?= $booking['id'] ?>"
+                                    class="btn btn-outline-primary"
+                                    role="button">
                                     <i class="fas fa-eye"></i>
                                     <span>Chi tiết</span>
                                 </a>
                                 <?php if ($booking['status'] === 'PENDING'): ?>
                                     <button type="button"
-                                            class="btn btn-outline-danger" 
-                                            onclick="cancelBooking(<?= $booking['id'] ?>)">
+                                        class="btn btn-outline-danger"
+                                        onclick="cancelBooking(<?= $booking['id'] ?>)">
                                         <i class="fas fa-times"></i>
                                         <span>Hủy đặt sân</span>
                                     </button>
@@ -725,21 +760,21 @@ function renderBookingList($bookings) {
             <form method="POST" action="index.php?page=user-bookings-cancel">
                 <div class="modal-body">
                     <input type="hidden" name="booking_id" id="cancelBookingId">
-                    
+
                     <div class="alert alert-warning border-0" style="background: rgba(255, 193, 7, 0.1); border-left: 4px solid #ffc107 !important;">
                         <i class="fas fa-info-circle me-2"></i>
                         <strong>Lưu ý:</strong> Việc hủy đặt sân có thể ảnh hưởng đến lịch trình của bạn.
                     </div>
 
                     <p class="mb-3 fw-bold">Bạn có chắc chắn muốn hủy đặt sân này?</p>
-                    
+
                     <div class="mb-3">
                         <label class="form-label fw-bold">
                             <i class="fas fa-comment-dots me-2"></i>Lý do hủy (tùy chọn)
                         </label>
-                        <textarea name="cancel_reason" class="form-control" rows="4" 
-                                  placeholder="Vui lòng cho chúng tôi biết lý do bạn hủy đặt sân..."
-                                  style="border-radius: 12px; border: 2px solid #e0e0e0;"></textarea>
+                        <textarea name="cancel_reason" class="form-control" rows="4"
+                            placeholder="Vui lòng cho chúng tôi biết lý do bạn hủy đặt sân..."
+                            style="border-radius: 12px; border: 2px solid #e0e0e0;"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -756,86 +791,86 @@ function renderBookingList($bookings) {
 </div>
 
 <script>
-function cancelBooking(bookingId) {
-    document.getElementById('cancelBookingId').value = bookingId;
-    const modal = new bootstrap.Modal(document.getElementById('cancelModal'));
-    modal.show();
-}
-
-// Add smooth scroll animation
-document.addEventListener('DOMContentLoaded', function() {
-    // Animate cards on scroll
-    const observerOptions = {
-        threshold: 0.1,
-        rootMargin: '0px 0px -50px 0px'
-    };
-
-    const observer = new IntersectionObserver(function(entries) {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.style.opacity = '1';
-                entry.target.style.transform = 'translateY(0)';
-            }
-        });
-    }, observerOptions);
-
-    document.querySelectorAll('.booking-card').forEach(card => {
-        card.style.opacity = '0';
-        card.style.transform = 'translateY(30px)';
-        card.style.transition = 'all 0.6s ease';
-        observer.observe(card);
-    });
-
-      // Tab switching animation
-    document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
-        tab.addEventListener('shown.bs.tab', function() {
-            const cards = document.querySelectorAll('.tab-pane.active .booking-card');
-            cards.forEach((card, index) => {
-                setTimeout(() => {
-                    card.style.animation = `fadeInUp 0.6s ease ${index * 0.1}s forwards`;
-                }, 0);
-            });
-        });
-    });
-
-    // Fix button click issue - Ensure buttons are always clickable
-    document.querySelectorAll('.action-buttons .btn').forEach(btn => {
-        btn.addEventListener('click', function(e) {
-            e.stopPropagation(); // Prevent event bubbling
-        });
-    });
-
-    // Prevent card hover from interfering with buttons
-    document.querySelectorAll('.booking-card').forEach(card => {
-        card.addEventListener('mouseenter', function() {
-            const buttons = this.querySelectorAll('.action-buttons .btn');
-            buttons.forEach(btn => {
-                btn.style.pointerEvents = 'auto';
-                btn.style.zIndex = '1000';
-            });
-        });
-    });
-});
-
-// Add loading effect when submitting form
-document.querySelector('#cancelModal form')?.addEventListener('submit', function(e) {
-    const submitBtn = this.querySelector('button[type="submit"]');
-    if (submitBtn) {
-        submitBtn.innerHTML = '<span class="loading-spinner me-2"></span>Đang xử lý...';
-        submitBtn.disabled = true;
+    function cancelBooking(bookingId) {
+        document.getElementById('cancelBookingId').value = bookingId;
+        const modal = new bootstrap.Modal(document.getElementById('cancelModal'));
+        modal.show();
     }
-});
 
-// Add ripple effect to buttons
-document.querySelectorAll('.btn').forEach(button => {
-    button.addEventListener('click', function(e) {
-        const ripple = document.createElement('span');
-        const rect = this.getBoundingClientRect();
-        const size = Math.max(rect.width, rect.height);
-        const x = e.clientX - rect.left - size / 2;
-        const y = e.clientY - rect.top - size / 2;
-        
-        ripple.style.cssText = `
+    // Add smooth scroll animation
+    document.addEventListener('DOMContentLoaded', function() {
+        // Animate cards on scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver(function(entries) {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.booking-card').forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(30px)';
+            card.style.transition = 'all 0.6s ease';
+            observer.observe(card);
+        });
+
+        // Tab switching animation
+        document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
+            tab.addEventListener('shown.bs.tab', function() {
+                const cards = document.querySelectorAll('.tab-pane.active .booking-card');
+                cards.forEach((card, index) => {
+                    setTimeout(() => {
+                        card.style.animation = `fadeInUp 0.6s ease ${index * 0.1}s forwards`;
+                    }, 0);
+                });
+            });
+        });
+
+        // Fix button click issue - Ensure buttons are always clickable
+        document.querySelectorAll('.action-buttons .btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation(); // Prevent event bubbling
+            });
+        });
+
+        // Prevent card hover from interfering with buttons
+        document.querySelectorAll('.booking-card').forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                const buttons = this.querySelectorAll('.action-buttons .btn');
+                buttons.forEach(btn => {
+                    btn.style.pointerEvents = 'auto';
+                    btn.style.zIndex = '1000';
+                });
+            });
+        });
+    });
+
+    // Add loading effect when submitting form
+    document.querySelector('#cancelModal form')?.addEventListener('submit', function(e) {
+        const submitBtn = this.querySelector('button[type="submit"]');
+        if (submitBtn) {
+            submitBtn.innerHTML = '<span class="loading-spinner me-2"></span>Đang xử lý...';
+            submitBtn.disabled = true;
+        }
+    });
+
+    // Add ripple effect to buttons
+    document.querySelectorAll('.btn').forEach(button => {
+        button.addEventListener('click', function(e) {
+            const ripple = document.createElement('span');
+            const rect = this.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height);
+            const x = e.clientX - rect.left - size / 2;
+            const y = e.clientY - rect.top - size / 2;
+
+            ripple.style.cssText = `
             position: absolute;
             width: ${size}px;
             height: ${size}px;
@@ -847,16 +882,16 @@ document.querySelectorAll('.btn').forEach(button => {
             animation: ripple 0.6s ease-out;
             pointer-events: none;
         `;
-        
-        this.appendChild(ripple);
-        
-        setTimeout(() => ripple.remove(), 600);
-    });
-});
 
-// Add ripple animation
-const style = document.createElement('style');
-style.textContent = `
+            this.appendChild(ripple);
+
+            setTimeout(() => ripple.remove(), 600);
+        });
+    });
+
+    // Add ripple animation
+    const style = document.createElement('style');
+    style.textContent = `
     @keyframes ripple {
         to {
             transform: scale(4);
@@ -869,118 +904,118 @@ style.textContent = `
         overflow: hidden;
     }
 `;
-document.head.appendChild(style);
+    document.head.appendChild(style);
 
-// Auto-hide success messages
-setTimeout(() => {
-    const alerts = document.querySelectorAll('.alert-success, .alert-info');
-    alerts.forEach(alert => {
-        alert.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
-        alert.style.opacity = '0';
-        alert.style.transform = 'translateY(-20px)';
-        setTimeout(() => alert.remove(), 500);
-    });
-}, 5000);
+    // Auto-hide success messages
+    setTimeout(() => {
+        const alerts = document.querySelectorAll('.alert-success, .alert-info');
+        alerts.forEach(alert => {
+            alert.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+            alert.style.opacity = '0';
+            alert.style.transform = 'translateY(-20px)';
+            setTimeout(() => alert.remove(), 500);
+        });
+    }, 5000);
 
-// Smooth scroll to top when changing tabs
-document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
-    tab.addEventListener('click', function() {
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth'
+    // Smooth scroll to top when changing tabs
+    document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
+        tab.addEventListener('click', function() {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
         });
     });
-});
 
-// Add loading state for navigation
-document.querySelectorAll('a.btn-outline-primary').forEach(link => {
-    link.addEventListener('click', function(e) {
-        if (!this.classList.contains('loading')) {
-            this.classList.add('loading');
-            const originalHTML = this.innerHTML;
-            this.innerHTML = '<span class="loading-spinner me-2"></span>Đang tải...';
-            
-            // Reset after 3 seconds if page doesn't load
-            setTimeout(() => {
-                this.classList.remove('loading');
-                this.innerHTML = originalHTML;
-            }, 3000);
+    // Add loading state for navigation
+    document.querySelectorAll('a.btn-outline-primary').forEach(link => {
+        link.addEventListener('click', function(e) {
+            if (!this.classList.contains('loading')) {
+                this.classList.add('loading');
+                const originalHTML = this.innerHTML;
+                this.innerHTML = '<span class="loading-spinner me-2"></span>Đang tải...';
+
+                // Reset after 3 seconds if page doesn't load
+                setTimeout(() => {
+                    this.classList.remove('loading');
+                    this.innerHTML = originalHTML;
+                }, 3000);
+            }
+        });
+    });
+
+    // Keyboard navigation support
+    document.addEventListener('keydown', function(e) {
+        // ESC to close modal
+        if (e.key === 'Escape') {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('cancelModal'));
+            if (modal) {
+                modal.hide();
+            }
         }
     });
-});
 
-// Keyboard navigation support
-document.addEventListener('keydown', function(e) {
-    // ESC to close modal
-    if (e.key === 'Escape') {
-        const modal = bootstrap.Modal.getInstance(document.getElementById('cancelModal'));
-        if (modal) {
-            modal.hide();
-        }
-    }
-});
+    // Add focus trap in modal
+    const cancelModal = document.getElementById('cancelModal');
+    if (cancelModal) {
+        cancelModal.addEventListener('shown.bs.modal', function() {
+            const focusableElements = this.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements[focusableElements.length - 1];
 
-// Add focus trap in modal
-const cancelModal = document.getElementById('cancelModal');
-if (cancelModal) {
-    cancelModal.addEventListener('shown.bs.modal', function() {
-        const focusableElements = this.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-        const firstElement = focusableElements[0];
-        const lastElement = focusableElements[focusableElements.length - 1];
-        
-        firstElement.focus();
-        
-        this.addEventListener('keydown', function(e) {
-            if (e.key === 'Tab') {
-                if (e.shiftKey) {
-                    if (document.activeElement === firstElement) {
-                        e.preventDefault();
-                        lastElement.focus();
-                    }
-                } else {
-                    if (document.activeElement === lastElement) {
-                        e.preventDefault();
-                        firstElement.focus();
+            firstElement.focus();
+
+            this.addEventListener('keydown', function(e) {
+                if (e.key === 'Tab') {
+                    if (e.shiftKey) {
+                        if (document.activeElement === firstElement) {
+                            e.preventDefault();
+                            lastElement.focus();
+                        }
+                    } else {
+                        if (document.activeElement === lastElement) {
+                            e.preventDefault();
+                            firstElement.focus();
+                        }
                     }
                 }
-            }
+            });
+        });
+    }
+
+    // Performance optimization - Lazy load images if any
+    if ('IntersectionObserver' in window) {
+        const imageObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const img = entry.target;
+                    img.src = img.dataset.src;
+                    img.classList.remove('lazy');
+                    imageObserver.unobserve(img);
+                }
+            });
+        });
+
+        document.querySelectorAll('img.lazy').forEach(img => {
+            imageObserver.observe(img);
+        });
+    }
+
+    // Add print functionality
+    window.addEventListener('beforeprint', () => {
+        document.querySelectorAll('.btn, .nav-tabs').forEach(el => {
+            el.style.display = 'none';
         });
     });
-}
 
-// Performance optimization - Lazy load images if any
-if ('IntersectionObserver' in window) {
-    const imageObserver = new IntersectionObserver((entries, observer) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                const img = entry.target;
-                img.src = img.dataset.src;
-                img.classList.remove('lazy');
-                imageObserver.unobserve(img);
-            }
+    window.addEventListener('afterprint', () => {
+        document.querySelectorAll('.btn, .nav-tabs').forEach(el => {
+            el.style.display = '';
         });
     });
-    
-    document.querySelectorAll('img.lazy').forEach(img => {
-        imageObserver.observe(img);
-    });
-}
 
-// Add print functionality
-window.addEventListener('beforeprint', () => {
-    document.querySelectorAll('.btn, .nav-tabs').forEach(el => {
-        el.style.display = 'none';
-    });
-});
-
-window.addEventListener('afterprint', () => {
-    document.querySelectorAll('.btn, .nav-tabs').forEach(el => {
-        el.style.display = '';
-    });
-});
-
-console.log('✅ Booking History page loaded successfully!');
+    console.log('✅ Booking History page loaded successfully!');
 </script>
 
 
-<?php  include 'views/layouts/customer_footer.php'; ?>
+<?php include 'views/layouts/customer_footer.php'; ?>
