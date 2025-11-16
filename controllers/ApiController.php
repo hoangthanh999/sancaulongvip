@@ -253,6 +253,7 @@ class ApiController
     {
         // ✅ LƯU API KEY VÀO FILE CONFIG
         $validApiKeys = [
+            'my-secret-2025',
             'your-secret-api-key-here',
             'n8n-webhook-key-12345'
         ];
