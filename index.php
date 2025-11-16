@@ -159,6 +159,43 @@ switch ($page) {
         $controller = new AdminCourtController();
         $controller->pricing();
         break;
+    // ============================================
+    // API ROUTES (CHO N8N & AUTOMATION)
+    // ============================================
+    case 'api':
+        require_once 'controllers/ApiController.php';
+        $controller = new ApiController();
+
+        $endpoint = $_GET['endpoint'] ?? '';
+        $method = $_SERVER['REQUEST_METHOD'];
+
+        switch ($endpoint) {
+            case 'posts-create':
+                $controller->createPost();
+                break;
+
+            case 'posts-update':
+                $controller->updatePost();
+                break;
+
+            case 'posts-delete':
+                $controller->deletePost();
+                break;
+
+            case 'categories':
+                $controller->getCategories();
+                break;
+
+            default:
+                header('Content-Type: application/json');
+                http_response_code(404);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'API endpoint not found'
+                ]);
+                exit;
+        }
+        break;
 
     // ============================================
     // ADMIN - COURTS IMAGE MANAGEMENT (QUẢN LÝ ẢNH SÂN)

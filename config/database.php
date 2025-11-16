@@ -1,4 +1,5 @@
 <?php
+$API_KEY = "my-secret-2025";
 class Database
 {
     private $conn;
