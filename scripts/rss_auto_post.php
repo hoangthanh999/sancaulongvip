@@ -217,7 +217,7 @@ function logPostedTitle($title)
 /**
  * Format thời gian
  */
-function formatTime($seconds)
+function formatDuration($seconds)
 {
     if ($seconds < 60) return $seconds . 's';
     if ($seconds < 3600) return floor($seconds / 60) . 'm ' . ($seconds % 60) . 's';
@@ -330,7 +330,7 @@ echo "\n";
 echo "✅ Đã đăng:    $totalPosted bài\n";
 echo "⏭️  Bỏ qua:    $totalSkipped bài\n";
 echo "❌ Thất bại:   $totalFailed bài\n";
-echo "⏱️  Thời gian:  " . formatTime($duration) . "\n";
+echo "⏱️  Thời gian:  " . formatDuration($duration) . "\n";
 echo "\n";
 
 if ($totalPosted > 0) {
