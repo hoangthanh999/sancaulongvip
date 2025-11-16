@@ -1,5 +1,5 @@
 <?php
-
+require_once __DIR__ . '/../helpers/functions.php';
 /**
  * ========================================
  * 🤖 TỰ ĐỘNG ĐĂNG BÀI TỪ RSS FEED
