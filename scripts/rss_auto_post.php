@@ -23,17 +23,13 @@ $RSS_FEEDS = [
         'category_id' => 1,
         'name' => 'Thanh Niên Thể thao'
     ],
-    // Thêm nhiều nguồn khác...
 ];
 
-define('MAX_POSTS_PER_FEED', 3); // Số bài tối đa mỗi nguồn
-define('DELAY_BETWEEN_POSTS', 3); // Delay giữa các post (giây)
+define('MAX_POSTS_PER_FEED', 3);
+define('DELAY_BETWEEN_POSTS', 3);
 
 // ============ HÀM XỬ LÝ ============
 
-/**
- * Lấy dữ liệu RSS
- */
 function fetchRSS($url)
 {
     $ch = curl_init($url);
@@ -60,81 +56,54 @@ function fetchRSS($url)
     return $xml;
 }
 
-/**
- * Làm sạch HTML
- */
 function cleanHTML($html)
 {
-    // Loại bỏ các thẻ nguy hiểm
     $html = strip_tags($html, '<p><br><strong><b><em><i><a><ul><ol><li><h2><h3><h4><img>');
-
-    // Loại bỏ inline styles
     $html = preg_replace('/style="[^"]*"/', '', $html);
-
-    // Loại bỏ khoảng trắng thừa
     $html = preg_replace('/\s+/', ' ', $html);
-
     return trim($html);
 }
 
-/**
- * Trích xuất ảnh từ content
- */
 function extractImage($description)
 {
-    // Thử tìm thẻ img
     if (preg_match('/<img[^>]+src="([^">]+)"/', $description, $matches)) {
         return $matches[1];
     }
-
-    // Thử tìm URL ảnh trực tiếp
     if (preg_match('/(https?:\/\/[^\s]+\.(jpg|jpeg|png|gif|webp))/i', $description, $matches)) {
         return $matches[1];
     }
-
     return null;
 }
 
-/**
- * Chuyển đổi RSS item thành post data
- */
 function transformRSSItem($item, $categoryId, $sourceName)
 {
     $title = (string)$item->title;
     $description = (string)$item->description;
     $link = (string)$item->link;
 
-    // Lấy ảnh
     $thumbnail = null;
 
-    // 1. Từ enclosure
     if (isset($item->enclosure['url'])) {
         $thumbnail = (string)$item->enclosure['url'];
     }
 
-    // 2. Từ media:thumbnail (namespace)
     if (!$thumbnail && isset($item->children('media', true)->thumbnail)) {
         $thumbnail = (string)$item->children('media', true)->thumbnail->attributes()->url;
     }
 
-    // 3. Từ description
     if (!$thumbnail) {
         $thumbnail = extractImage($description);
     }
 
-    // 4. Ảnh mặc định
     if (!$thumbnail) {
         $thumbnail = 'https://picsum.photos/800/600?random=' . rand(1000, 9999);
     }
 
-    // Làm sạch content
     $content = cleanHTML($description);
-
-    // Thêm link nguồn
     $content .= "\n\n<p><em>📰 Nguồn: <a href='$link' target='_blank' rel='nofollow'>$sourceName</a></em></p>";
 
-    // Tạo excerpt (150 ký tự đầu)
-    $excerpt = mb_substr(strip_tags($description), 0, 150) . '...';
+    // ✅ FIX: Thêm encoding UTF-8
+    $excerpt = mb_substr(strip_tags($description), 0, 150, 'UTF-8') . '...';
 
     return [
         'title' => $title,
@@ -152,9 +121,6 @@ function transformRSSItem($item, $categoryId, $sourceName)
     ];
 }
 
-/**
- * Đăng bài lên API
- */
 function createPost($postData)
 {
     $ch = curl_init(API_URL);
@@ -187,9 +153,6 @@ function createPost($postData)
     ];
 }
 
-/**
- * Kiểm tra bài viết đã tồn tại chưa
- */
 function isPostExists($title)
 {
     $logFile = __DIR__ . '/posted_titles.log';
@@ -204,9 +167,6 @@ function isPostExists($title)
     return in_array($titleHash, $postedHashes);
 }
 
-/**
- * Lưu log bài viết đã đăng
- */
 function logPostedTitle($title)
 {
     $logFile = __DIR__ . '/posted_titles.log';
@@ -214,9 +174,6 @@ function logPostedTitle($title)
     file_put_contents($logFile, $titleHash . "\n", FILE_APPEND);
 }
 
-/**
- * Format thời gian
- */
 function formatDuration($seconds)
 {
     if ($seconds < 60) return $seconds . 's';
@@ -249,7 +206,6 @@ foreach ($RSS_FEEDS as $feed) {
     echo "   URL: {$feed['url']}\n";
 
     try {
-        // Lấy RSS feed
         $rss = fetchRSS($feed['url']);
         $totalItems = count($rss->channel->item);
         echo "   ✅ Đã tải: $totalItems bài\n\n";
@@ -265,11 +221,12 @@ foreach ($RSS_FEEDS as $feed) {
             }
 
             $title = (string)$item->title;
-            $shortTitle = mb_substr($title, 0, 50) . (mb_strlen($title) > 50 ? '...' : '');
+
+            // ✅ FIX: Thêm encoding UTF-8
+            $shortTitle = mb_substr($title, 0, 50, 'UTF-8') . (mb_strlen($title, 'UTF-8') > 50 ? '...' : '');
 
             echo "   📝 $shortTitle\n";
 
-            // Kiểm tra trùng lặp
             if (isPostExists($title)) {
                 echo "      ⏭️  Bỏ qua (đã đăng)\n\n";
                 $skipped++;
@@ -277,10 +234,7 @@ foreach ($RSS_FEEDS as $feed) {
             }
 
             try {
-                // Transform data
                 $postData = transformRSSItem($item, $feed['category_id'], $feed['name']);
-
-                // Đăng bài
                 $result = createPost($postData);
 
                 if ($result['http_code'] == 201 && isset($result['response']['success']) && $result['response']['success']) {
@@ -305,7 +259,6 @@ foreach ($RSS_FEEDS as $feed) {
 
             echo "\n";
 
-            // Delay giữa các post
             if ($posted < MAX_POSTS_PER_FEED) {
                 sleep(DELAY_BETWEEN_POSTS);
             }
