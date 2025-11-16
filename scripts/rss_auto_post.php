@@ -77,8 +77,9 @@ function extractImage($description)
 
 function transformRSSItem($item, $categoryId, $sourceName)
 {
-    $title = (string)$item->title;
-    $description = (string)$item->description;
+    $title = html_entity_decode((string)$item->title, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $description = html_entity_decode((string)$item->description, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
     $link = (string)$item->link;
 
     $thumbnail = null;
